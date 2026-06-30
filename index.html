@@ -7,10 +7,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Fieldframe">
+<meta name="apple-mobile-web-app-title" content="Field View">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Fieldframe — Site inspections & defect reports</title>
+<title>Field View — Site inspections & defect reports</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -359,7 +359,7 @@ header.app{padding-top:max(var(--space-3),env(safe-area-inset-top))}
 <header class="app">
   <div class="brand">
     <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#101216" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M8 5l1.5-2h5L16 5"/></svg></div>
-    <div><div class="name">Fieldframe</div><div class="tag">Site inspections &amp; defect reports</div></div>
+    <div><div class="name">Field View</div><div class="tag">Site inspections &amp; defect reports</div></div>
   </div>
   <div class="spacer"></div>
   <span class="pill" id="tierPill">Free</span>
@@ -378,7 +378,7 @@ header.app{padding-top:max(var(--space-3),env(safe-area-inset-top))}
       <div>
         <div class="eyebrow">For site teams, inspectors &amp; assessors</div>
         <h1>Turn a folder of site photos into a <span class="hl">project record</span> in minutes.</h1>
-        <p class="lead">Fieldframe reads the date and GPS from every photo, groups them by visit and by site, and lets you tag, caption, and export a client-ready PDF photo report. No cloud, no upload, no account.</p>
+        <p class="lead">Field View reads the date and GPS from every photo, groups them by visit and by site, and lets you tag, caption, and export a client-ready PDF photo report. No cloud, no upload, no account.</p>
         <div class="actions">
           <button class="btn btn-primary" id="pickFolderBtn">Select photo folder</button>
           <button class="btn btn-secondary" id="pickFilesBtn">Or pick files</button>
@@ -388,7 +388,7 @@ header.app{padding-top:max(var(--space-3),env(safe-area-inset-top))}
       <div class="dropcard" id="dropzone">
         <div class="ic">🗂️</div>
         <h3>Drop a folder here</h3>
-        <p>Dragging a folder keeps your subfolder names, which Fieldframe can read as project codes.</p>
+        <p>Dragging a folder keeps your subfolder names, which Field View can read as project codes.</p>
         <div class="actions">
           <button class="btn btn-secondary btn-sm" id="pickFolderBtn2">Browse folder</button>
           <button class="btn btn-ghost btn-sm" id="pickFilesBtn2">Browse files</button>
@@ -486,7 +486,7 @@ header.app{padding-top:max(var(--space-3),env(safe-area-inset-top))}
   </section>
 </div>
 
-<footer class="app">Fieldframe v0.9 beta · runs entirely in your browser · <span id="footNote"></span></footer>
+<footer class="app">Field View v0.9 beta · runs entirely in your browser · <span id="footNote"></span></footer>
 
 <!-- Selection bar -->
 <div class="selbar hidden" id="selbar">
@@ -568,7 +568,7 @@ header.app{padding-top:max(var(--space-3),env(safe-area-inset-top))}
 
 <!-- Upgrade modal -->
 <div class="modal-overlay" id="proModal"><div class="modal">
-  <div class="modal-head"><h3>Fieldframe Pro</h3><button class="x" data-close>×</button></div>
+  <div class="modal-head"><h3>Field View Pro</h3><button class="x" data-close>×</button></div>
   <div class="modal-body">
     <div class="pricewrap">
       <div class="tier"><h5>Free</h5><div class="price">$0</div><ul><li>Sort by date &amp; location</li><li>Site clustering</li><li>CSV / JSON manifest</li><li>Local only, unlimited photos</li></ul></div>
@@ -1041,8 +1041,8 @@ $('keyApply').onclick=async()=>{const k=$('keyInput').value;if(keyValid(k)){awai
 $('exportBtn').onclick=()=>{updateOrganiseHint();show('exportModal');};
 function download(content,filename,mime){const b=new Blob([content],{type:mime});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;a.click();URL.revokeObjectURL(u);}
 function manifestRows(){return state.photos.map(p=>{const pr=projOf(p);const b=buildingOf(p);return{file:p.name,path:p.path||p.name,date:p.date.toISOString(),date_source:p.dateSource,latitude:p.lat??'',longitude:p.lng??'',building_code:b?b.code:'',building_name:b?(b.name||''):'',site:p.cluster!=null?clusterLabel(p.cluster):'',project:pr?pr.name:'',tag:p.tag||'',caption:p.caption||''};});}
-$('expCsv').onclick=()=>{const rows=manifestRows();const cols=Object.keys(rows[0]||{file:''});const csv=[cols.join(',')].concat(rows.map(r=>cols.map(c=>{const v=String(r[c]??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(','))).join('\n');download(csv,'fieldframe-manifest.csv','text/csv');};
-$('expJson').onclick=()=>download(JSON.stringify(manifestRows(),null,2),'fieldframe-manifest.json','application/json');
+$('expCsv').onclick=()=>{const rows=manifestRows();const cols=Object.keys(rows[0]||{file:''});const csv=[cols.join(',')].concat(rows.map(r=>cols.map(c=>{const v=String(r[c]??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(','))).join('\n');download(csv,'field-view-manifest.csv','text/csv');};
+$('expJson').onclick=()=>download(JSON.stringify(manifestRows(),null,2),'field-view-manifest.json','application/json');
 const san=s=>String(s).replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,' ').trim().slice(0,80)||'_';
 function destFolder(p){const scheme=$('folderScheme').value;const pr=projOf(p);const proj=pr?san(pr.name):'_Unassigned';const y=String(p.date.getFullYear()),m=String(p.date.getMonth()+1).padStart(2,'0');const ym=`${y}-${m}`;const loc=p.cluster!=null?san(clusterLabel(p.cluster)):'_NoLocation';
   switch(scheme){case 'project':return[proj];case 'date':return[y,m];case 'location':return[loc];case 'project-location':return[proj,loc];default:return[proj,ym];}}
@@ -1057,8 +1057,8 @@ $('organiseBtn').onclick=async()=>{if(!gate())return;if(!('showDirectoryPicker' 
 const dirPart=s=>'_sorted/'+s.split('/').slice(0,-1).join('/');
 const psq=s=>'"'+String(s).replace(/"/g,'`"')+'"';const shq=s=>"'"+String(s).replace(/'/g,"'\\''")+"'";
 function scriptLines(){return state.photos.map(p=>({src:(p.path||p.name),dst:destFolder(p).join('/')+'/'+p.name}));}
-$('expPs').onclick=()=>{const lines=scriptLines().map(r=>`New-Item -ItemType Directory -Force -Path ${psq(dirPart(r.dst))} | Out-Null; Copy-Item -LiteralPath ${psq(r.src)} -Destination ${psq('_sorted/'+r.dst)} -Force`);download('# Run from the folder you originally selected.\n$ErrorActionPreference="Stop"\n'+lines.join('\n')+'\n','fieldframe-organise.ps1','text/plain');};
-$('expSh').onclick=()=>{const lines=scriptLines().map(r=>`mkdir -p ${shq(dirPart(r.dst))} && cp ${shq(r.src)} ${shq('_sorted/'+r.dst)}`);download('#!/usr/bin/env bash\n# Run from the folder you originally selected.\nset -e\n'+lines.join('\n')+'\n','fieldframe-organise.sh','text/plain');};
+$('expPs').onclick=()=>{const lines=scriptLines().map(r=>`New-Item -ItemType Directory -Force -Path ${psq(dirPart(r.dst))} | Out-Null; Copy-Item -LiteralPath ${psq(r.src)} -Destination ${psq('_sorted/'+r.dst)} -Force`);download('# Run from the folder you originally selected.\n$ErrorActionPreference="Stop"\n'+lines.join('\n')+'\n','field-view-organise.ps1','text/plain');};
+$('expSh').onclick=()=>{const lines=scriptLines().map(r=>`mkdir -p ${shq(dirPart(r.dst))} && cp ${shq(r.src)} ${shq('_sorted/'+r.dst)}`);download('#!/usr/bin/env bash\n# Run from the folder you originally selected.\nset -e\n'+lines.join('\n')+'\n','field-view-organise.sh','text/plain');};
 
 /* ============ PDF report (Pro) ============ */
 $('reportBtn').onclick=()=>{if(!gate())return;show('reportModal');};
@@ -1076,7 +1076,7 @@ $('rpGo').onclick=async()=>{
   // cover
   doc.setFillColor(16,18,22);doc.rect(0,0,PW,150,'F');
   doc.setFillColor(255,212,0);doc.rect(M,54,26,26,'F');
-  doc.setTextColor(255,212,0);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('FIELDFRAME',M+38,64);
+  doc.setTextColor(255,212,0);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('FIELD VIEW',M+38,64);
   doc.setTextColor(255,255,255);doc.setFontSize(22);doc.text(title,M,108,{maxWidth:PW-2*M});
   let cy=180;doc.setTextColor(40,40,40);doc.setFontSize(11);doc.setFont('helvetica','normal');
   const dates=photos.map(p=>p.date).sort((a,b)=>a-b);
@@ -1140,7 +1140,7 @@ function buildInspectionReport(meta){
   let html='';
   // COVER
   html+=`<div class="rep-sheet rep-cover">
-    <div class="rep-stripe"><div class="rmark"></div><div class="rbrand">FIELDFRAME</div>${insLogoData?`<img src="${insLogoData}" style="height:46px;margin-left:auto">`:''}</div>
+    <div class="rep-stripe"><div class="rmark"></div><div class="rbrand">FIELD VIEW</div>${insLogoData?`<img src="${insLogoData}" style="height:46px;margin-left:auto">`:''}</div>
     <div class="rep-cover-top"><div>${esc(meta.company||'')}</div><div>${meta.ref?'Ref: '+esc(meta.ref):''}</div></div>
     <div class="rep-label">DEFECT INSPECTION REPORT</div>
     <div class="rep-title">${esc(meta.project)}</div>

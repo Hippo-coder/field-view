@@ -1,5 +1,5 @@
-/* Fieldframe service worker — offline-first for field use */
-const CACHE = 'fieldframe-v1';
+/* Field View service worker — offline-first for field use */
+const CACHE = 'field-view-v1';
 const LOCAL = [
   './',
   './index.html',

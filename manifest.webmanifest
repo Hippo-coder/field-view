@@ -1,6 +1,6 @@
 {
-  "name": "Fieldframe — Site Inspections",
-  "short_name": "Fieldframe",
+  "name": "Field View — Site Inspections",
+  "short_name": "Field View",
   "description": "Site visit logging and defect inspection reports. Runs on your device.",
   "start_url": "./index.html",
   "scope": "./",
