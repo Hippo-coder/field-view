@@ -361,6 +361,12 @@ O('valveSet','fire','Sprinkler valve set','box',1.6,.6,1.8,'#dc2626',f0);
 O('booster','fire','Fire brigade booster','box',2,.5,1.2,'#b91c1c',f0);
 O('firePump','fire','Fire pump set','box',2,1.2,1.2,'#991b1b',f0);
 O('fip','fire','Fire indicator panel','box',.8,.2,1,'#f87171',()=>1);
+O('fireTank','fire','Fire water storage tank','box',4,2.5,2.4,'#fca5a5',f0);
+Rn('firePipe','fire','Fire service pipe','round',.15,.15,'#7f1d1d',()=>.35);
+Rn('hrRiser','fire','Hose reel riser','round',.04,.04,'#e11d48',f0,{vert:1});
+O('extinguisher','fire','Portable fire extinguisher','box',.2,.2,.6,'#e11d48',()=>.1);
+O('sounder','fire','Alarm sounder strobe','cyl',.12,.12,.06,'#fb923c',cdev(.05));
+O('mcp','fire','Manual call point','box',.1,.05,.1,'#be123c',()=>1.1);
 
 Rn('cwPipe','hyd','Cold water pipe','round',.05,.05,'#3b82f6',l=>Z.hyd(l));
 Rn('hwPipe','hyd','Hot water pipe','round',.04,.04,'#db2777',l=>Z.hyd(l)-.12);
@@ -402,7 +408,7 @@ O('db','elec','Distribution board','box',.8,.25,1.2,'#b45309',()=>.6);
 O('msb','elec','Main switchboard','box',4,.8,2.2,'#92400e',f0);
 O('gen','elec','Standby generator','box',4.5,1.6,2.2,'#78350f',f0);
 
-const CEIL=new Set(['sprHead','detector','diffuser','grille','light']);
+const CEIL=new Set(['sprHead','detector','sounder','diffuser','grille','light']);
 const isWallT=t=>t.prof==='wall'||t.prof==='cw';
 
 /* ---------------- State ---------------- */
@@ -410,7 +416,7 @@ const DEF_P={shape:'rect',W:42,D:24,N:8,f2fG:4.5,f2f:4.2,slab:.25,beam:.45,gx:8.
 const SHAPE_DEF={rect:{W:42,D:24,coreX:0,coreY:0},L:{W:48,D:36,coreX:0,coreY:9},court:{W:54,D:42,coreX:0,coreY:-14.7}};
 const RULES=['ceil','sprS','detS','ltS','ltW','difS','difQ','plant'];
 const MASS=['shape','W','D','N','f2fG','f2f','slab','beam','gx','gy','coreW','coreD','coreX','coreY'];
-const DEF_R={sprR:2.9,sprA:12,sprMin:1.8,detR:7.2,hrR:40,lpd:4.5,sa:4,conn:.3,fall:1.65};
+const DEF_R={sprR:2.9,sprA:12,sprMin:1.8,detR:7.2,hrR:40,lpd:4.5,sa:4,conn:.3,fall:1.65,extR:15,alR:10};
 P={...DEF_P};G={...DEF_P};R={...DEF_R};M={els:[],nextId:1};
 const S={lvl:3,mode:'below',view:'3d',sel:[],tool:'select',ttype:null,snap:.1,ortho:true,xray:false,
  vis:{arch:1,struct:1,ceil:0,fire:1,hyd:1,mech:1,elec:1},grid:true,draw:null,clip:[-1e9,1e9],dm:'move',clashes:[],review:[],
@@ -535,19 +541,59 @@ function genArch(){M={els:[],nextId:1};const N=G.N,c=CORE,X=c.X;
   const lw=X(2.5)-c.x0-.25;
   add(mk('lift',l,{x:X(4.25),y:c.y1-1.3,w:lw,d:2.3}));add(mk('lift',l,{x:X(6.75),y:c.y1-1.3,w:lw,d:2.3}));}}
 
-function genFire(){clearDisc('fire');const c=CORE,X=c.X,N=G.N,top=LV[N].e;
+/* Lay a run along the first candidate path that stays inside the footprint and
+   clears every other trade (and structure); falls back to the first candidate. */
+function routeRun(k,l,cands,h,inFp=true){const d=T[k].disc,ov=(A,B)=>A[0]<B[3]&&A[3]>B[0]&&A[1]<B[4]&&A[4]>B[1]&&A[2]<B[5]&&A[5]>B[2],dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+ const E=LV[l].e,obs=M.els.filter(e=>!T[e.t].noclash&&!T[e.t].host&&T[e.t].disc!==d).map(aabb).filter(b=>b[5]>E-1&&b[2]<E+fl(l));
+ const ok=pts=>pts.every((a,i)=>{if(i===pts.length-1)return true;const b=pts[i+1],n=Math.max(1,Math.ceil(dist(a,b)/.25));
+  if(inFp)for(let j=0;j<=n;j++)if(!inside(a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n))return false;
+  const bx=aabb(mkTmp(k,l,{x:a[0],y:a[1],x2:b[0],y2:b[1],h,h2:h}));return!obs.some(o=>ov(o,bx));});
+ const pts=(cands.find(ok)||cands[0]).filter((p,i,a)=>!i||dist(p,a[i-1])>.01);
+ for(let i=0;i<pts.length-1;i++)add(mk(k,l,{x:pts[i][0],y:pts[i][1],x2:pts[i+1][0],y2:pts[i+1][1],h,h2:h}));return pts;}
+/* L-shaped candidate paths between two plan points, both ways round */
+const Ls=(a,b)=>[[a,[a[0],b[1]],b],[a,[b[0],a[1]],b]];
+
+function genFire(){clearDisc('fire');const c=CORE,X=c.X,N=G.N,top=LV[N].e,hrX=[c.x0-.17,c.x1+.17],hrY=rd((c.sy+c.y1)/2),hrTop=LV[N-1].e+1.32;
  for(let l=0;l<N;l++){const fx=fixedRects(l);
+  /* sprinklers, detection and occupant warning on the ceiling grid */
   const heads=devGrid(G.sprS,.5).map(([x,y])=>mk('sprHead',l,{x,y}));nudge(heads,fx);fillGaps(l,heads,'sprHead',R.sprR,fx);heads.forEach(add);
   const dets=devGrid(G.detS,.3).map(([x,y])=>mk('detector',l,{x,y}));nudge(dets,fx);fillGaps(l,dets,'detector',R.detR,fx);dets.forEach(add);
+  const snd=devGrid(R.alR*1.35,.3).map(([x,y])=>mk('sounder',l,{x,y}));nudge(snd,fx);fillGaps(l,snd,'sounder',R.alR,fx);snd.forEach(add);
   net(l,{main:'sprMain',br:'sprBr',devs:heads,off:1.2,clr:.45,hm:Z.spr(l),hb:Z.spr(l),riser:[X(2),c.y0+.9]});
+  /* hydrant landing valve in the fire stair shaft, hose reels on the core faces */
   add(mk('hydValve',l,{x:X(.9)+.35,y:c.y0+.9}));
-  for(const x of[c.x0-.27,c.x1+.27]){const y=rd((c.sy+c.y1)/2);if(inFoot(x,y,.3))add(mk('hoseReel',l,{x,y,rot:90}));}}
- add(mk('hydRiser',0,{x:X(.9),y:c.y0+.9,x2:X(.9),y2:c.y0+.9,h:0,h2:top}));
- add(mk('sprRiser',0,{x:X(2),y:c.y0+.9,x2:X(2),y2:c.y0+.9,h:0,h2:top}));
- add(mk('valveSet',0,place(0,1.6,.6,X(1.5),c.y0-3)));
- add(mk('booster',0,place(0,2,.5,X(1.5),-G.D/2)));
- add(mk('firePump',0,place(0,2,1.2,X(1.5),c.y0-6)));
- if(inFoot(X(1.5),c.y0-.3,.1))add(mk('fip',0,{x:X(1.5),y:c.y0-.21}));}
+  hrX.forEach((x,i)=>{if(!inFoot(x-(i?-.3:.3),hrY,.3))return;const wx=i?c.x1:c.x0;add(mk('hoseReel',l,{x:i?x+.1:x-.1,y:hrY,rot:90}));
+   add(mk('firePipe',l,{x:wx,y:hrY+.25,x2:i?x+.1:x-.1,y2:hrY+.25,h:1.3,h2:1.3,w:.04}));
+   add(mk('extinguisher',l,{x:i?x+.05:x-.05,y:hrY+.75}));});
+  /* manual call points beside each stair door */
+  for(const x of[X(1.5),X(12.5)])if(inFoot(x,c.y1+.3,.1))add(mk('mcp',l,{x:x+.9,y:c.y1+.13}));
+  /* extinguishers on column faces until every point is within reach */
+  {const pts=samples(),have=M.els.filter(e=>e.lvl===l&&e.t==='extinguisher');let gap=gaps(pts,have,R.extR);
+   const cols=M.els.filter(e=>e.lvl===l&&e.t==='column').map(e=>({x:e.x,y:rd(e.y-e.d/2-.1,2)})).filter(p=>inFoot(p.x,p.y,.2));
+   for(let i=0;i<40&&gap.length&&cols.length;i++){let best=null,bn=0;for(const p of cols){const n=gap.filter(g=>(g[0]-p.x)**2+(g[1]-p.y)**2<=R.extR**2).length;if(n>bn){bn=n;best=p;}}
+    if(!best)break;cols.splice(cols.indexOf(best),1);const e=add(mk('extinguisher',l,{x:best.x,y:best.y}));gap=gaps(gap,[e],R.extR);}}}
+ /* risers */
+ add(mk('hydRiser',0,{x:X(.9),y:c.y0+.9,x2:X(.9),y2:c.y0+.9,h:.35,h2:top}));
+ add(mk('sprRiser',0,{x:X(2),y:c.y0+.9,x2:X(2),y2:c.y0+.9,h:.35,h2:top}));
+ hrX.forEach((x,i)=>{if(inFoot(x-(i?-.3:.3),hrY,.3)){const wx=i?c.x1:c.x0;add(mk('hrRiser',0,{x:wx,y:hrY+.25,x2:wx,y2:hrY+.25,h:.2,h2:hrTop}));}});
+ /* ground floor plant: tank, pumps, valves, booster, panel */
+ const tk=add(mk('fireTank',0,place(0,4,2.5,X(-2),c.y0-6)));
+ const pm=add(mk('firePump',0,place(0,2,1.2,X(1.5),c.y0-6)));
+ const vs=add(mk('valveSet',0,place(0,1.6,.6,X(1.5),c.y0-3)));
+ const bs=add(mk('booster',0,place(0,2,.5,X(1.5),-G.D/2)));
+ if(inFoot(X(1.5),c.y0-.3,.1))add(mk('fip',0,{x:X(1.5),y:c.y0-.21}));
+ add(mk('extinguisher',0,{x:X(1.5)+.75,y:c.y0-.2}));
+ /* fire service pipework at low level: tank to pumps, pumps to hydrant riser and
+    sprinkler valves, booster into the hydrant riser, hydrant riser to hose reels */
+ const P=e=>[e.x,e.y],HR=[X(.9),c.y0+.9],SR=[X(2),c.y0+.9],H=.35,via=(a,b)=>[...Ls(a,[b[0],c.y0-.45]).map(p=>[...p,b]),...Ls(a,b)];
+ routeRun('firePipe',0,Ls(P(tk),P(pm)),H);
+ routeRun('firePipe',0,via(P(pm),HR),H);
+ routeRun('firePipe',0,Ls(P(pm),P(vs)),H);
+ routeRun('firePipe',0,via(P(vs),SR),H);
+ routeRun('firePipe',0,via(P(bs),HR),H);
+ const LO=c.y0+.25;
+ hrX.forEach((x,i)=>{if(!inFoot(x-(i?-.3:.3),hrY,.3))return;const rx=i?c.x1:c.x0,ox=i?c.x1+.45:c.x0-.45;
+  routeRun('firePipe',0,[[HR,[HR[0],LO],[ox,LO],[ox,hrY+.25],[rx,hrY+.25]]],.2,false);});}
 
 function genMech(){clearDisc('mech');const c=CORE,X=c.X,N=G.N,top=LV[N].e;
  for(let l=0;l<N;l++){const fx=fixedRects(l);
@@ -585,13 +631,7 @@ function genHyd(){clearDisc('hyd');const c=CORE,X=c.X,N=G.N,top=LV[N].e,sl=G.sla
  const at=(pts,hs,x,y)=>{for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L2=(b[0]-a[0])**2+(b[1]-a[1])**2,t=L2?((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/L2:0;
   if(t<-1e-6||t>1+1e-6)continue;if(Math.hypot(a[0]+t*(b[0]-a[0])-x,a[1]+t*(b[1]-a[1])-y)<.02)return hs[i]+(hs[i+1]-hs[i])*t;}return hs[hs.length-1];};
  const G60=1/60,G40=1/40,G100=1/100,ON=G.plant?1.3:0;
- /* first candidate route that stays inside the footprint and clears other trades */
- const route=(k,l,cands,h)=>{const ov=(A,B)=>A[0]<B[3]&&A[3]>B[0]&&A[1]<B[4]&&A[4]>B[1]&&A[2]<B[5]&&A[5]>B[2];
-  const E=LV[l].e,obs=M.els.filter(e=>!T[e.t].noclash&&!T[e.t].host&&T[e.t].disc!=='hyd').map(aabb).filter(b=>b[5]>E-1&&b[2]<E+fl(l));
-  const ok=pts=>pts.every((a,i)=>{if(i===pts.length-1)return true;const b=pts[i+1],n=Math.max(1,Math.ceil(dist(a,b)/.25));
-   for(let j=0;j<=n;j++)if(!inside(a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n))return false;
-   const bx=aabb(mkTmp(k,l,{x:a[0],y:a[1],x2:b[0],y2:b[1],h,h2:h}));return!obs.some(o=>ov(o,bx));});
-  const pts=cands.find(ok)||cands[0];flat(k,l,pts,h);return pts;};
+ const route=routeRun;
  const WC=[8.6,9.5,10.4].map(X),BS=[9,10].map(X),cwX=X(6.35),hwX=X(6.75),sx=X(8.25),wy=c.y1-.45,by=c.sy+.3,my=c.sy+.9,hy=c.sy+1.2;
 
  /* Fixtures, water services and drainage, level by level. Fixtures on level l drain
@@ -918,7 +958,7 @@ function review(){if(!M.els.length)return[];const pts=samples(),area=nla(),N=G.N
   const heads=by('sprHead'),dets=by('detector'),lights=by('light'),diffs=by('diffuser');
   const sprRuns=es.filter(e=>e.t==='sprBr'||e.t==='sprMain'),ductRuns=es.filter(e=>e.t==='ductBr'||e.t==='ductSA');
   const close=[];for(let i=0;i<heads.length;i++)for(let j=i+1;j<heads.length;j++)if(Math.hypot(heads[i].x-heads[j].x,heads[i].y-heads[j].y)<R.sprMin)close.push(heads[i].id,heads[j].id);
-  L.push({l,E,name:LV[l].name,heads,sprGap:gaps(pts,heads,R.sprR),detGap:gaps(pts,dets,R.detR),hrGap:gaps(pts,by('hoseReel'),R.hrR),
+  L.push({l,E,name:LV[l].name,heads,sprGap:gaps(pts,heads,R.sprR),detGap:gaps(pts,dets,R.detR),hrGap:gaps(pts,by('hoseReel'),R.hrR),exGap:gaps(pts,by('extinguisher'),R.extR),alGap:gaps(pts,by('sounder'),R.alR),
    apH:heads.length?area/heads.length:Infinity,close,lpd:lights.reduce((s,e)=>s+(+e.load||0),0)/area,sa:diffs.reduce((s,e)=>s+(+e.q||0),0)/area,
    hv:by('hydValve').length,db:by('db').length,unH:heads.filter(h=>!onRun(h,sprRuns)),unD:diffs.filter(d=>!onRun(d,ductRuns))});}
  const P3=(lv,ps,z)=>ps.map(p=>[p[0],p[1],lv.E+z]);
@@ -930,6 +970,10 @@ function review(){if(!M.els.length)return[];const pts=samples(),area=nla(),N=G.N
  {const ids=L.flatMap(v=>v.unH.map(e=>e.id));rows.push({name:'Sprinklers on pipework',st:ids.length?'fail':'pass',msg:ids.length?`${ids.length} heads are more than ${R.conn} m from a branch line or main.`:'Every head sits on a branch line or main.',ids});}
  cov('Smoke detector coverage','detGap',R.detR,G.ceil);
  cov('Hose reel coverage','hrGap',R.hrR,1);
+ cov('Extinguisher coverage','exGap',R.extR,1);
+ cov('Alarm device coverage','alGap',R.alR,G.ceil);
+ {const miss=L.filter(v=>!M.els.some(e=>e.lvl===v.l&&e.t==='mcp'));rows.push({name:'Manual call point per level',st:miss.length?'fail':'pass',msg:miss.length?`Missing on ${miss.map(v=>v.name).join(', ')}.`:'Every level has a manual call point at the stair.'});}
+ {const need=['fip','firePump','fireTank','booster','valveSet'],miss=need.filter(k=>!M.els.some(e=>e.t===k));rows.push({name:'Fire plant and panel',st:miss.length?'fail':'pass',msg:miss.length?`Missing: ${miss.map(k=>T[k].label.toLowerCase()).join(', ')}.`:'Fire panel, pump set, tank, booster and sprinkler valves are all in the model.'});}
  {const miss=L.filter(v=>!v.hv);rows.push({name:'Hydrant landing valve per level',st:miss.length?'fail':'pass',msg:miss.length?`Missing on ${miss.map(v=>v.name).join(', ')}.`:'Every level has a landing valve.'});}
  {const w=L.reduce((m,v)=>v.lpd>m.lpd?v:m,L[0]);rows.push({name:'Lighting power density',st:w.lpd<=R.lpd?'pass':'fail',msg:`Highest ${w.name}: ${f2(w.lpd)} W/m² against ${R.lpd} W/m² (net area ${f2(area,0)} m²).`});}
  {const w=L.reduce((m,v)=>v.sa<m.sa?v:m,L[0]);rows.push({name:'Supply air rate',st:w.sa>=R.sa?'pass':'fail',msg:`Lowest ${w.name}: ${f2(w.sa)} L/s·m² against ${R.sa} L/s·m².`});}
@@ -965,7 +1009,7 @@ function setP(k,v){if(k==='shape'){if(!SHAPE_DEF[v])return false;P.shape=v;Objec
  let n=parseFloat(v);if(!isFinite(n))return false;const [a,b]=LIM[k]||[-1e9,1e9];n=Math.max(a,Math.min(b,n));if(k==='N')n=Math.round(n);P[k]=rd(n);return true;}
 $('#bform').addEventListener('change',ev=>{const k=ev.target.dataset.p;if(!k)return;const v=ev.target.type==='checkbox'?ev.target.checked:ev.target.value;
  if(setP(k,v)){log(`set ${k} ${P[k]}`,'c');if(k==='shape')buildForm();else if(ev.target.type!=='checkbox')ev.target.value=P[k];}else ev.target.value=P[k];pendNote();save();});
-const RDEF=[['sprR','Max distance to a sprinkler','m'],['sprA','Max floor area per sprinkler','m²'],['sprMin','Min sprinkler spacing','m'],['detR','Smoke detector coverage radius','m'],['hrR','Hose reel coverage radius','m'],['lpd','Max lighting power density','W/m²'],['sa','Min supply air rate','L/s·m²'],['conn','Device to pipe or duct tolerance','m'],['fall','Min sanitary drain fall','%']];
+const RDEF=[['sprR','Max distance to a sprinkler','m'],['sprA','Max floor area per sprinkler','m²'],['sprMin','Min sprinkler spacing','m'],['detR','Smoke detector coverage radius','m'],['hrR','Hose reel coverage radius','m'],['lpd','Max lighting power density','W/m²'],['sa','Min supply air rate','L/s·m²'],['conn','Device to pipe or duct tolerance','m'],['fall','Min sanitary drain fall','%'],['extR','Extinguisher reach radius','m'],['alR','Alarm device coverage radius','m']];
 function buildRForm(){$('#rform').innerHTML=RDEF.map(([k,l,u])=>`<label for="r-${k}">${l} <small>${u}</small></label><input class="in" type="number" step="any" inputmode="decimal" id="r-${k}" data-r="${k}" value="${R[k]}">`).join('');}
 $('#rform').addEventListener('change',ev=>{const k=ev.target.dataset.r,n=parseFloat(ev.target.value);if(!k)return;if(isFinite(n)&&n>=0){R[k]=n;save();}ev.target.value=R[k];});
 
