@@ -150,6 +150,37 @@ summary{cursor:pointer;font-size:13px;color:var(--text-2);padding:4px 0}
  #term{height:170px}
  #tin,.in,select{font-size:16px}
 }
+#scope{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+#scope button,.chip-t{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:5px 11px;border-radius:99px;border:1px solid var(--border);background:var(--surface);font-size:12.5px;font-weight:500;color:var(--text-2)}
+#scope button.on,.chip-t.on{background:var(--accent-l);border-color:var(--accent);color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip-t small{color:inherit;opacity:.7}
+.mx{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 10px}
+.mx th,.mx td{padding:5px 4px;text-align:center;border:1px solid var(--border)}
+.mx th{font-size:11px}
+.mx td button{width:100%;border:0;background:none;font:600 12px var(--font-mono);min-height:30px;border-radius:5px;color:var(--text)}
+.mx td button.hot{background:var(--danger-l);color:var(--danger)}
+.mx td button.sel{outline:2px solid var(--accent)}
+.mx td.na{background:var(--surface-2);color:var(--text-3)}
+#vbar,#sheet{display:none}
+body.viewer{grid-template-rows:minmax(0,1fr)}
+body.viewer header,body.viewer aside,body.viewer #term,body.viewer #tools,body.viewer #hint,body.viewer #coords,body.viewer #axes{display:none!important}
+body.viewer #app{grid-template-columns:minmax(0,1fr)}
+body.viewer #stage{grid-template-rows:minmax(0,1fr)}
+body.viewer #vbar{display:flex;top:8px;left:8px;right:8px;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:5px;box-shadow:var(--shadow)}
+#vbar b{font-size:14px;margin-right:auto;padding-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vbar select{max-width:122px}
+@media (max-width:430px){#vbar b{display:none}#vbar select{margin-right:auto}}
+body.viewer #sheet{display:flex;flex-direction:column;left:0;right:0;bottom:0;height:46%;background:var(--surface);border:1px solid var(--border);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:var(--shadow-lg)}
+.sh-tabs{display:flex;border-bottom:1px solid var(--border);flex:none}
+.sh-tabs button{flex:1;border:0;background:none;min-height:46px;font-weight:600;font-size:13.5px;color:var(--text-2);border-bottom:2px solid transparent}
+.sh-tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.sh-tabs #shMin{flex:0 0 48px;font-size:16px}
+.sh-body{overflow:auto;padding:4px 14px 18px;-webkit-overflow-scrolling:touch}
+.sh-body>section{display:none}.sh-body>section.on{display:block}
+#sheet.min .sh-body{display:none}
+body.viewer #sheet.min{height:auto}
+@media (min-width:800px){body.viewer #sheet{left:auto;right:12px;bottom:12px;width:400px;border-radius:16px;border-bottom:1px solid var(--border);height:auto;max-height:72%}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">
@@ -169,6 +200,7 @@ summary{cursor:pointer;font-size:13px;color:var(--text-2);padding:4px 0}
     <select id="modeSel" title="Level display" aria-label="Level display"><option value="all">All levels</option><option value="below">Section at level</option><option value="only">This level only</option></select>
     <button class="ib" id="bUndo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
     <button class="ib" id="bRedo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+    <button class="ib" id="bViewer" title="Phone viewer (read-only, touch friendly)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></button>
     <button class="ib" id="bTheme" title="Light or dark"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
     <button class="ib narrow" id="bRight" title="Properties, review and schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
   </div>
@@ -235,6 +267,17 @@ summary{cursor:pointer;font-size:13px;color:var(--text-2);padding:4px 0}
       </div>
       <div class="ov" id="coords">x — · y —</div>
       <div class="ov" id="axes">+X east · +Y north</div>
+      <div class="ov" id="vbar">
+        <button class="ib" id="vExit" title="Back to the studio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <b>Viewer</b>
+        <select id="vLvl" aria-label="Active level"></select>
+        <div class="seg" id="vView"><button data-v="3d" class="on">3D</button><button data-v="plan">Plan</button></div>
+        <button class="ib" id="vFit" title="Fit building"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+      <div class="ov" id="sheet">
+        <div class="sh-tabs"><button data-st="serv" class="on">Services</button><button data-st="clash">Clashes</button><button data-st="info">Info</button><button id="shMin" title="Collapse or expand" aria-label="Collapse or expand">▾</button></div>
+        <div class="sh-body"><section id="st-serv" class="on"></section><section id="st-clash"></section><section id="st-info"></section></div>
+      </div>
     </div>
     <section id="term">
       <div class="th"><b>Terminal</b><span>type <b>help</b> for commands</span><button id="bTerm" title="Collapse terminal">hide</button></div>
@@ -252,11 +295,17 @@ summary{cursor:pointer;font-size:13px;color:var(--text-2);padding:4px 0}
       <p class="note">These are your design inputs, not code values. Set them to the standard, hazard class and project brief you are designing to. Coverage checks use straight-line plan distance, so hose reels ignore the travel path.</p>
       <div class="g2" style="margin-top:10px"><button class="btn p" id="bReview">Run design review</button><button class="btn" id="bMarks">Clear markers</button></div>
       <div id="revOut" style="margin-top:12px"></div>
+      <div id="clashSlot"><div id="clashBox">
       <h4>Clash detection</h4>
-      <label class="chk"><input type="checkbox" id="cPen"> Include slab and wall penetrations</label>
-      <label class="chk"><input type="checkbox" id="cSame"> Include clashes within one discipline</label>
+      <div id="scope" role="group" aria-label="Clash test scope"></div>
+      <label class="chk"><input type="checkbox" id="cStruct" checked> Against structure, stairs and lifts</label>
+      <label class="chk"><input type="checkbox" id="cOther" checked> Against the other services</label>
+      <label class="chk"><input type="checkbox" id="cSame"> Within the same service</label>
+      <label class="chk"><input type="checkbox" id="cPen"> Slab and wall penetrations</label>
+      <label class="chk"><input type="checkbox" id="cIso"> Show only what is being tested</label>
       <button class="btn p w" id="bClash">Run clash detection</button>
       <div id="clashOut" style="margin-top:10px"></div>
+      </div></div>
     </section>
     <section class="pane" id="R-sched"></section>
   </aside>
@@ -358,7 +407,8 @@ const MASS=['shape','W','D','N','f2fG','f2f','slab','beam','gx','gy','coreW','co
 const DEF_R={sprR:2.9,sprA:12,sprMin:1.8,detR:7.2,hrR:40,lpd:4.5,sa:4,conn:.3};
 P={...DEF_P};G={...DEF_P};R={...DEF_R};M={els:[],nextId:1};
 const S={lvl:3,mode:'below',view:'3d',sel:[],tool:'select',ttype:null,snap:.1,ortho:true,xray:false,
- vis:{arch:1,struct:1,ceil:0,fire:1,hyd:1,mech:1,elec:1},grid:true,draw:null,clip:[-1e9,1e9],dm:'move',clashes:[],review:[]};
+ vis:{arch:1,struct:1,ceil:0,fire:1,hyd:1,mech:1,elec:1},grid:true,draw:null,clip:[-1e9,1e9],dm:'move',clashes:[],review:[],
+ cs:{scope:'all',struct:true,other:true,same:false,pen:false,iso:false},cfil:null,iso:'all',viewer:false};
 const byId=new Map(), objs=new Map();
 const idx=()=>{byId.clear();for(const e of M.els)byId.set(e.id,e);};
 
@@ -628,12 +678,19 @@ function drawAnno(){for(const o of anno.children.slice()){anno.remove(o);o.trave
  req();}
 
 /* Cameras */
-function resize(){const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cv.style.width=w+'px';cv.style.height=h+'px';cam3.aspect=w/h;cam3.updateProjectionMatrix();setOrtho();req();
+/* In the viewer, centre the projection in the area left clear by the top bar and bottom sheet. */
+let FH=1,OY=0;
+function frame(){const w=vp.clientWidth,h=vp.clientHeight;let top=0,bot=0;
+ if(S.viewer){top=($('#vbar').offsetHeight||0)+8;const sh=$('#sheet');if(innerWidth<800)bot=sh.offsetHeight||0;}
+ const d=(top-bot)/2;FH=h+2*Math.abs(d);OY=d<0?-2*d:0;
+ for(const c of[cam3,camP]){if(d)c.setViewOffset(w,FH,0,OY,w,h);else c.clearViewOffset();}
+ cam3.aspect=w/FH;cam3.updateProjectionMatrix();setOrtho();}
+function resize(){const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cv.style.width=w+'px';cv.style.height=h+'px';frame();req();
  document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');}
-function setOrtho(){const w=vp.clientWidth||1,h=vp.clientHeight||1,a=w/h,half=Math.max(G.D/2+8,(G.W/2+8)/a);camP.left=-half*a;camP.right=half*a;camP.top=half;camP.bottom=-half;camP.updateProjectionMatrix();}
+function setOrtho(){const w=vp.clientWidth||1,h=FH||vp.clientHeight||1,a=w/h,half=Math.max(G.D/2+8,(G.W/2+8)/a);camP.left=-half*a;camP.right=half*a;camP.top=half;camP.bottom=-half;camP.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(vp);
 function fit(both){if(both||S.view==='plan'){const y=LV[S.lvl].e;ocP.target.set(0,y,0);camP.position.set(0,y+600,0);camP.zoom=1;camP.updateProjectionMatrix();ocP.update();if(!both)return req();}
- const H=LV[G.N].e+4,r=Math.hypot(G.W,G.D,H)/2+4,d=r/Math.sin(cam3.fov*Math.PI/360)*.95,dir=new V3(1,.72,1.25).normalize();
+ const H=LV[G.N].e+4,r=Math.hypot(G.W,G.D,H)/2+4,vf=cam3.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam3.aspect),d=r/Math.sin(Math.min(vf,hf)/2)*(S.viewer?.85:.95),dir=new V3(1,.72,1.25).normalize();
  oc3.target.set(0,H*.42,0);cam3.position.copy(oc3.target).addScaledVector(dir,d);oc3.update();req();}
 function zoomTo(ids){const box=new THREE.Box3();ids.forEach(id=>{const o=objs.get(id);if(o)box.expandByObject(o);});if(box.isEmpty())return;
  const c=box.getCenter(new V3()),r=Math.max(box.getSize(new V3()).length()/2,1.5);
@@ -648,7 +705,7 @@ const proxy=new THREE.Object3D();scene.add(proxy);
 const hGeo=new THREE.SphereGeometry(.2,16,12),hMat=new THREE.MeshBasicMaterial({color:0xe0115f,depthTest:false});
 function ends(e){const E=LV[e.lvl].e,w=isWallT(T[e.t]);return[new V3(e.x,E+e.h,-e.y),new V3(e.x2,E+(w?e.h:e.h2),-e.y2)];}
 function anchor(e){const E=LV[e.lvl].e;if(T[e.t].kind==='obj')return new V3(e.x,E+e.h,-e.y);const[A,B]=ends(e);return A.add(B).multiplyScalar(.5);}
-function attachGizmo(){tc.detach();handles.clear();if(S.tool!=='select'||!S.sel.length)return req();const e=byId.get(S.sel[0]);if(!e)return req();
+function attachGizmo(){tc.detach();handles.clear();if(S.viewer||S.tool!=='select'||!S.sel.length)return req();const e=byId.get(S.sel[0]);if(!e)return req();
  proxy.position.copy(anchor(e));S.dm='move';tc.attach(proxy);
  if(S.sel.length===1&&T[e.t].kind==='run'){ends(e).forEach((p,i)=>{const m=new THREE.Mesh(hGeo,hMat);m.position.copy(p);m.userData.handle=i?'p2':'p1';m.renderOrder=30;handles.add(m);});}req();}
 function updHandles(){const e=byId.get(S.sel[0]);if(!e||!handles.children.length)return;const p=ends(e);handles.children.forEach((m,i)=>m.position.copy(p[i]));}
@@ -684,10 +741,11 @@ function pick(ev){setRay(ev);
  for(const h of hits){if(h.point.y<S.clip[0]-.02||h.point.y>S.clip[1]+.02)continue;let o=h.object;while(o&&!o.userData.id)o=o.parent;if(!o||!o.visible)continue;
   const e=byId.get(o.userData.id);if(!e)continue;if(!first)first=e.id;if(!S.xray||!ARCH.has(T[e.t].disc))return e.id;}
  return first;}
-function setSel(ids,addTo=false){for(const id of S.sel)hl(objs.get(id),false);
+function setSel(ids,addTo=false,keepTab=false){for(const id of S.sel)hl(objs.get(id),false);
  if(addTo){const s=new Set(S.sel);for(const id of ids){s.has(id)?s.delete(id):s.add(id);}S.sel=[...s];}else S.sel=[...new Set(ids)];
  for(const id of S.sel)hl(objs.get(id),true);attachGizmo();renderProps();hint();
- if(S.sel.length&&!$('#R-props').classList.contains('on'))showTab('R','props');}
+ if(S.viewer){renderInfo();if(S.sel.length&&!keepTab)sheetTab('info');}
+ else if(S.sel.length&&!keepTab&&!$('#R-props').classList.contains('on'))showTab('R','props');}
 function planePt(ev,h){setRay(ev);const y=LV[S.lvl].e+h,p=new V3();if(!ray.ray.intersectPlane(new THREE.Plane(new V3(0,1,0),-y),p))return null;const sn=v=>S.snap?rd(Math.round(v/S.snap)*S.snap):rd(v);return{x:sn(p.x),y:sn(-p.z)};}
 function orthoPt(a,b,free){if(free||!S.ortho)return b;return Math.abs(b.x-a.x)>=Math.abs(b.y-a.y)?{x:b.x,y:a.y}:{x:a.x,y:b.y};}
 function mkTmp(k,l,o){const n=M.nextId,e=mk(k,l,o);M.nextId=n;e.id=-1;return e;}
@@ -750,19 +808,32 @@ function setProp(k,v){const es=selEls();if(!es.length)return;snapUndo();
 /* ---------------- Clash detection ---------------- */
 function cls(a,b,o){const ta=T[a.t],tb=T[b.t],sa=!ARCH.has(ta.disc),sb=!ARCH.has(tb.disc);if(!sa&&!sb)return null;
  if(sa&&sb){if(ta.disc===tb.disc&&!o.same)return null;return'hard';}const host=sa?tb:ta;if(host.host)return o.pen?'pen':null;return'hard';}
-function clashRun(o){const TOL=.005,B=new Map(),box=new Map();
+const SERV=['fire','hyd','mech','elec'];
+/* Is pair (a,b) inside the test, with a as the service under test? */
+function inScope(a,b,o){const da=T[a.t].disc,db=T[b.t].disc;if(!o.set.has(da))return false;
+ if(ARCH.has(db))return T[b.t].host?o.pen:o.struct;if(db===da)return o.same;return o.scope==='all'||o.other;}
+function clashRun(o){const TOL=.005,B=new Map(),box=new Map();if(o.scope)o.set=new Set(o.scope==='all'?SERV:[o.scope]);
  for(const e of M.els){if(T[e.t].noclash)continue;const b=aabb(e);box.set(e.id,b);const l0=lvAt(b[2]+.001),l1=Math.max(l0,lvAt(b[5]-.001));for(let l=l0;l<=l1;l++){if(!B.has(l))B.set(l,[]);B.get(l).push(e);}}
  const out=[],seen=new Set();
  for(const arr of B.values())for(let i=0;i<arr.length;i++){const a=arr[i],A=box.get(a.id);
   for(let j=i+1;j<arr.length;j++){const b=arr[j],Bb=box.get(b.id);
    if(!(A[0]<Bb[3]-TOL&&A[3]>Bb[0]+TOL&&A[1]<Bb[4]-TOL&&A[4]>Bb[1]+TOL&&A[2]<Bb[5]-TOL&&A[5]>Bb[2]+TOL))continue;
+   if(o.set&&!inScope(a,b,o)&&!inScope(b,a,o))continue;
    const k=cls(a,b,o);if(!k)continue;const key=a.id<b.id?a.id+'-'+b.id:b.id+'-'+a.id;if(seen.has(key))continue;seen.add(key);
    const c=[(Math.max(A[0],Bb[0])+Math.min(A[3],Bb[3]))/2,(Math.max(A[1],Bb[1])+Math.min(A[4],Bb[4]))/2,(Math.max(A[2],Bb[2])+Math.min(A[5],Bb[5]))/2];
    out.push({a:a.id,b:b.id,k,c,l:lvAt(c[2])});}}
  out.sort((p,q)=>(p.k===q.k?0:p.k==='hard'?-1:1)||p.l-q.l);return out;}
-function doClash(quiet){S.clashOpt={pen:$('#cPen').checked,same:$('#cSame').checked};const t0=performance.now();S.clashes=clashRun(S.clashOpt);
+const scopeName=k=>k==='all'?'All services combined':DISC[k].n+' only';
+function readClashOpt(){Object.assign(S.cs,{struct:$('#cStruct').checked,other:$('#cOther').checked,same:$('#cSame').checked,pen:$('#cPen').checked,iso:$('#cIso').checked});}
+function renderScope(){$('#scope').innerHTML=['all',...SERV].map(k=>`<button data-sc="${k}" class="${S.cs.scope===k?'on':''}">${k==='all'?'All combined':`<i class="sw" style="background:${DISC[k].c}"></i>${DISC[k].n}`}</button>`).join('');
+ const all=S.cs.scope==='all';$('#cOther').disabled=all;$('#cOther').closest('label').style.opacity=all?.5:1;
+ for(const k of['struct','other','same','pen','iso'])$('#c'+k[0].toUpperCase()+k.slice(1)).checked=!!S.cs[k];}
+/* Show only the disciplines in the current test (or every service for 'all'). */
+function isolate(k,withStruct=true){for(const d of SERV)S.vis[d]=k==='all'||d===k?1:0;if(withStruct)S.vis.struct=1;S.iso=k;renderLayers();updVis();}
+function doClash(quiet){readClashOpt();const o={...S.cs,set:null};const t0=performance.now();S.clashes=clashRun(o);S.cfil=null;
  const hard=S.clashes.filter(c=>c.k==='hard').length,pen=S.clashes.length-hard;
- if(!quiet)log(`clash: ${hard} hard clash${hard===1?'':'es'}${S.clashOpt.pen?`, ${pen} penetrations`:''} (${Math.round(performance.now()-t0)} ms)`,hard?'wn':'ok');
+ if(S.cs.iso){if(S.cs.scope==='all'||!S.cs.other)isolate(S.cs.scope);else isolate('all');}
+ if(!quiet)log(`clash ${S.cs.scope}: ${scopeName(S.cs.scope)}, ${hard} hard clash${hard===1?'':'es'}${S.cs.pen?`, ${pen} penetrations`:''} (${Math.round(performance.now()-t0)} ms)`,hard?'wn':'ok');
  renderClash();showMarks(S.clashes.map(c=>c.c),0xe0115f);return S.clashes;}
 
 /* ---------------- Design review ---------------- */
@@ -822,7 +893,7 @@ function renderLib(){const order=['arch','struct','ceil','fire','hyd','mech','el
  $('#libList').innerHTML=order.map(d=>`<h4><i class="sw" style="background:${DISC[d].c}"></i>${DISC[d].n}</h4><div class="lib">${Object.values(T).filter(t=>t.disc===d).map(t=>`<button data-t="${t.key}" title="${esc(t.label)} (${t.key})"><i class="sw" style="background:${t.color}"></i><span>${esc(t.label)}</span><em>${t.vert?'riser':t.kind==='run'?'draw':'place'}</em></button>`).join('')}</div>`).join('');}
 $('#libList').addEventListener('click',ev=>{const b=ev.target.closest('button[data-t]');if(!b)return;const t=T[b.dataset.t];
  if(S.ttype===t.key){setTool('select');return;}setSel([]);setTool(t.kind==='run'&&!t.vert?'draw':'place',t.key);if(innerWidth<=1100)$('#left').classList.remove('open');});
-function renderLayers(){const cnt={};for(const e of M.els){const d=T[e.t].disc;cnt[d]=(cnt[d]||0)+1;}
+function renderLayers(){const cnt={};for(const e of M.els){const d=T[e.t].disc;cnt[d]=(cnt[d]||0)+1;}if(S.viewer)renderVServ();
  $('#layerList').innerHTML=Object.entries(DISC).map(([k,d])=>`<label class="chk"><input type="checkbox" data-l="${k}"${S.vis[k]?' checked':''}><i class="sw" style="background:${d.c}"></i>${d.n}<small>${(cnt[k]||0).toLocaleString()}</small></label>`).join('');}
 $('#layerList').addEventListener('change',ev=>{const k=ev.target.dataset.l;if(!k)return;S.vis[k]=ev.target.checked?1:0;updVis();log(`${ev.target.checked?'show':'hide'} ${k}`,'c');});
 $('#cXray').addEventListener('change',ev=>setXray(ev.target.checked));
@@ -870,12 +941,22 @@ function renderReview(){const rows=S.review;if(!rows.length){$('#revOut').innerH
  rows.map((r,i)=>`<button class="rv" data-ri="${i}"><b>${esc(r.name)}</b><span class="chip ${r.st}">${r.st}</span><span>${esc(r.msg)}${r.ids?.length||r.pts?.length?' Click to show.':''}</span></button>`).join('');}
 $('#revOut').addEventListener('click',ev=>{const b=ev.target.closest('[data-ri]');if(!b)return;const r=S.review[+b.dataset.ri];showMarks(r.pts||[],r.name==='Hard clashes'?0xe0115f:0xef4444);
  if(r.ids?.length){setSel(r.ids);showTab('R','review');zoomTo(r.ids.slice(0,40));}});
-function renderClash(){const cl=S.clashes;if(!cl.length){$('#clashOut').innerHTML=S.clashRan?'<p class="note">No clashes found with these settings.</p>':'';return;}
- const pairs={};cl.forEach(c=>{const a=byId.get(c.a),b=byId.get(c.b);if(!a||!b)return;const k=[DISC[T[a.t].disc].n,DISC[T[b.t].disc].n].sort().join(' × ');pairs[k]=(pairs[k]||0)+1;});
- $('#clashOut').innerHTML=`<dl class="kv">${Object.entries(pairs).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<dt>${k}</dt><dd>${n}</dd>`).join('')}</dl>`+
- cl.slice(0,250).map((c,i)=>{const a=byId.get(c.a),b=byId.get(c.b);if(!a||!b)return'';return`<button class="cl" data-ci="${i}"><b>${esc(T[a.t].label)} × ${esc(T[b.t].label)}</b><small>${c.k==='hard'?'Hard clash':'Penetration'} · ${LV[c.l]?.name} · x ${f2(c.c[0],1)}, y ${f2(c.c[1],1)}, RL ${f2(c.c[2],2)}</small></button>`;}).join('')+(cl.length>250?`<p class="note">Showing 250 of ${cl.length}.</p>`:'');}
-$('#clashOut').addEventListener('click',ev=>{const b=ev.target.closest('[data-ci]');if(!b)return;const c=S.clashes[+b.dataset.ci];$$('.cl.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');
- setLevel(c.l,true);setSel([c.a,c.b]);showTab('R','review');showMarks([c.c],0xe0115f);zoomTo([c.a,c.b]);});
+const colOf=(e,k)=>k==='pen'?'pen':ARCH.has(T[e.t].disc)?'str':T[e.t].disc;
+/* Which matrix cells (row service, column) a clash belongs to. */
+function cells(c){const a=byId.get(c.a),b=byId.get(c.b);if(!a||!b)return[];const out=[];
+ for(const[x,y]of[[a,b],[b,a]]){const d=T[x.t].disc;if(SERV.includes(d)&&(S.cs.scope==='all'||d===S.cs.scope)){const col=colOf(y,c.k);if(!out.some(o=>o[0]===d&&o[1]===col))out.push([d,col]);}}return out;}
+function renderClash(){const cl=S.clashes;if(!cl.length){$('#clashOut').innerHTML=S.clashRan?`<p class="note">No clashes for ${esc(scopeName(S.cs.scope).toLowerCase())} with these settings.</p>`:'';return;}
+ const rows=S.cs.scope==='all'?SERV:[S.cs.scope],cols=[['str','Struct'],...SERV.map(d=>[d,DISC[d].n.slice(0,4)]),...(S.cs.pen?[['pen','Pen.']]:[])],m={};
+ cl.forEach(c=>cells(c).forEach(([r,k])=>{m[r+'|'+k]=(m[r+'|'+k]||0)+1;}));
+ const hard=cl.filter(c=>c.k==='hard').length;
+ const list=S.cfil?cl.map((c,i)=>[c,i]).filter(([c])=>cells(c).some(([r,k])=>r+'|'+k===S.cfil)):cl.map((c,i)=>[c,i]);
+ $('#clashOut').innerHTML=`<div class="row" style="margin-bottom:4px"><span class="chip ${hard?'fail':'pass'}">${hard} hard</span>${S.cs.pen?`<span class="chip">${cl.length-hard} penetrations</span>`:''}<span class="chip">${esc(scopeName(S.cs.scope))}</span></div>
+ <div class="scroll"><table class="mx"><thead><tr><th></th>${cols.map(([,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><th style="text-align:left"><i class="sw" style="background:${DISC[r].c}"></i> ${DISC[r].n}</th>${cols.map(([k])=>{const n=m[r+'|'+k]||0,key=r+'|'+k;return n?`<td><button data-cf="${key}" class="${k==='pen'?'':'hot'} ${S.cfil===key?'sel':''}" title="Show these clashes">${n}</button></td>`:`<td class="na">·</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>
+ ${S.cfil?`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><small>Showing ${list.length} of ${cl.length}</small><button class="btn" data-cf="">Show all</button></div>`:'<p class="note" style="margin:0 0 6px">Tap a number to filter the list.</p>'}`+
+ list.slice(0,250).map(([c,i])=>{const a=byId.get(c.a),b=byId.get(c.b);if(!a||!b)return'';return`<button class="cl" data-ci="${i}"><b>${esc(T[a.t].label)} × ${esc(T[b.t].label)}</b><small>${c.k==='hard'?'Hard clash':'Penetration'} · ${LV[c.l]?.name} · x ${f2(c.c[0],1)}, y ${f2(c.c[1],1)}, RL ${f2(c.c[2],2)}</small></button>`;}).join('')+(list.length>250?`<p class="note">Showing 250 of ${list.length}.</p>`:'');}
+$('#clashOut').addEventListener('click',ev=>{const f=ev.target.closest('[data-cf]');if(f){S.cfil=f.dataset.cf||null;renderClash();return;}
+ const b=ev.target.closest('[data-ci]');if(!b)return;const c=S.clashes[+b.dataset.ci];$$('.cl.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ setLevel(c.l,true);setSel([c.a,c.b],false,true);if(!S.viewer)showTab('R','review');showMarks([c.c],0xe0115f);zoomTo([c.a,c.b]);});
 function sched(){const rows=new Map();for(const e of M.els){const r=rows.get(e.t)||{n:0,len:0};r.n++;if(T[e.t].kind==='run')r.len+=runLen(e);rows.set(e.t,r);}return rows;}
 function renderSched(){const box=$('#R-sched');if(!M.els.length){box.innerHTML='<div class="empty"><b>No model yet</b>Generate a building first.</div>';return;}
  const rows=sched(),N=G.N,area=nla(),sum=k=>M.els.filter(e=>e.t===k),W=sum('light').reduce((s,e)=>s+(+e.load||0),0),Q=sum('diffuser').reduce((s,e)=>s+(+e.q||0),0);
@@ -895,11 +976,11 @@ $$('.tabs').forEach(n=>n.addEventListener('click',ev=>{const b=ev.target.closest
 async function copy(txt,what){try{await navigator.clipboard.writeText(txt);log(`${what} copied to the clipboard (${(txt.length/1024).toFixed(0)} KB)`,'ok');}catch(e){log(`Clipboard refused. Use the terminal command export after allowing clipboard access.`,'er');}}
 
 /* ---------------- Header controls ---------------- */
-function fillLevels(){$('#lvlSel').innerHTML=LV.slice().reverse().map(L=>`<option value="${L.i}"${L.i===S.lvl?' selected':''}>${L.name}  ·  +${f2(L.e,2)}</option>`).join('');}
-function setLevel(l,quiet){l=Math.max(0,Math.min(G.N,l));if(l===S.lvl&&quiet)return;S.lvl=l;$('#lvlSel').value=l;updVis();updClip();drawAnno();if(S.view==='plan'){const y=LV[l].e;ocP.target.y=y;camP.position.y=y+600;ocP.update();}hint();if(!quiet)log(`level ${LV[l].name}`,'c');}
-function setMode(m){S.mode=m;$('#modeSel').value=m;updVis();updClip();}
+function fillLevels(){const o=LV.slice().reverse().map(L=>`<option value="${L.i}"${L.i===S.lvl?' selected':''}>${L.name}  ·  +${f2(L.e,2)}</option>`).join('');$('#lvlSel').innerHTML=o;$('#vLvl').innerHTML=o;}
+function setLevel(l,quiet){l=Math.max(0,Math.min(G.N,l));if(l===S.lvl&&quiet)return;S.lvl=l;$('#lvlSel').value=l;$('#vLvl').value=l;updVis();updClip();drawAnno();if(S.view==='plan'){const y=LV[l].e;ocP.target.y=y;camP.position.y=y+600;ocP.update();}hint();if(!quiet)log(`level ${LV[l].name}`,'c');}
+function setMode(m){S.mode=m;$('#modeSel').value=m;updVis();updClip();if(S.viewer)renderVServ();}
 function setView(v){S.view=v;cam=v==='plan'?camP:cam3;oc3.enabled=v==='3d';ocP.enabled=v==='plan';tc.camera=cam;tc.showY=v==='3d';
- $$('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#modeSel').disabled=v==='plan';updVis();updClip();drawAnno();if(v==='plan'){setOrtho();fit();}hint();req();}
+ $$('#viewSeg button,#vView button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#modeSel').disabled=v==='plan';updVis();updClip();drawAnno();if(v==='plan'){setOrtho();fit();}hint();req();}
 $('#viewSeg').addEventListener('click',ev=>{const b=ev.target.closest('button[data-v]');if(b){setView(b.dataset.v);log(`view ${b.dataset.v}`,'c');}});
 $('#lvlSel').addEventListener('change',ev=>setLevel(+ev.target.value));
 $('#modeSel').addEventListener('change',ev=>{setMode(ev.target.value);log(`mode ${ev.target.value}`,'c');});
@@ -917,6 +998,8 @@ $$('[data-gen]').forEach(b=>b.onclick=()=>gen(b.dataset.gen));
 $('#bReview').onclick=()=>{S.review=review();renderReview();const f=S.review.filter(r=>r.st==='fail').length;log(`check: ${S.review.length-f} of ${S.review.length} criteria pass or warn, ${f} fail`,f?'wn':'ok');};
 $('#bMarks').onclick=()=>showMarks([]);
 $('#bClash').onclick=()=>{S.clashRan=1;doClash();};
+$('#scope').addEventListener('click',ev=>{const b=ev.target.closest('[data-sc]');if(!b)return;S.cs.scope=b.dataset.sc;readClashOpt();renderScope();if(S.clashRan)doClash();});
+$('#cIso').addEventListener('change',ev=>{S.cs.iso=ev.target.checked;if(!ev.target.checked)isolate('all');else if(S.clashRan)doClash(true);});
 $('#bExport').onclick=()=>copy(JSON.stringify({v:1,P,G,R,M}),'Model JSON');
 $('#fImport').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{loadModel(JSON.parse(await f.text()));}catch(e){log(`Could not read ${f.name}: ${e.message}`,'er');}ev.target.value='';};
 $('#bImport').onclick=()=>{try{loadModel(JSON.parse($('#tImport').value));}catch(e){log(`That text is not valid model JSON: ${e.message}`,'er');}};
@@ -938,6 +1021,7 @@ function gen(w,noUndo){if(!noUndo)snapUndo();const t0=performance.now();
 /* ---------------- Keyboard ---------------- */
 addEventListener('keydown',ev=>{const tg=ev.target,typing=tg.matches?.('input,textarea,select');const k=ev.key;
  if(typing){if(k==='Escape')tg.blur();return;}
+ if(S.viewer){if(k==='Escape'&&S.sel.length)setSel([]);else if(k==='PageUp')setLevel(S.lvl+1);else if(k==='PageDown')setLevel(S.lvl-1);else if(k==='f'||k==='F')S.sel.length?zoomTo(S.sel):fit();return;}
  const mod=ev.ctrlKey||ev.metaKey;
  if(mod&&k.toLowerCase()==='z'){ev.preventDefault();ev.shiftKey?redo():undo();return;}
  if(mod&&k.toLowerCase()==='y'){ev.preventDefault();redo();return;}
@@ -976,7 +1060,9 @@ const HELP=`Commands (metres; x east, y north, heights above the level's floor):
   copy <from>-<to>           copy selection to levels, e.g. copy 1-7
   clear <disc>               delete every element of a discipline
   list [type]                counts · sched  quantities
-  clash [pen] [same]         clash detection · check  design review
+  clash [all|fire|hyd|mech|elec] [pen] [same] [-struct] [-other] [iso]
+                             all services combined, or one service at a time
+  check                      design review · viewer  phone viewer (read-only)
   undo · redo · export · reset · cls`;
 const CMDS={
  help(){log(HELP,'mu');},
@@ -1007,9 +1093,11 @@ const CMDS={
  list(a){const k=typeKey(a[0]);if(k){const es=M.els.filter(e=>e.t===k);return log(`${es.length} × ${T[k].label}: `+Object.entries(es.reduce((o,e)=>(o[LV[e.lvl].name]=(o[LV[e.lvl].name]||0)+1,o),{})).map(([l,n])=>`${l} ${n}`).join(', '),'mu');}
   const c={};M.els.forEach(e=>{const d=T[e.t].disc;c[d]=(c[d]||0)+1;});log(Object.entries(c).map(([d,n])=>`  ${DISC[d].n.padEnd(13)} ${n}`).join('\n')+`\n  ${'Total'.padEnd(13)} ${M.els.length}`,'mu');},
  sched(){const rows=sched();log([...rows].map(([k,r])=>`  ${T[k].label.padEnd(26)} ${String(r.n).padStart(6)}${T[k].kind==='run'?`  ${f2(r.len,1).padStart(9)} m`:''}`).join('\n'),'mu');},
- clash(a){$('#cPen').checked=a.includes('pen');$('#cSame').checked=a.includes('same');S.clashRan=1;showTab('R','review');const cl=doClash();cl.slice(0,8).forEach(c=>{const x=byId.get(c.a),y=byId.get(c.b);log(`  #${c.a} ${T[x.t].label} × #${c.b} ${T[y.t].label}  ${LV[c.l].name} (${f2(c.c[0],1)}, ${f2(c.c[1],1)})`,'mu');});if(cl.length>8)log(`  … ${cl.length-8} more in the Review panel`,'mu');},
+ clash(a){const sc=a.find(x=>x==='all'||SERV.includes(x))||'all';Object.assign(S.cs,{scope:sc,pen:a.includes('pen'),same:a.includes('same'),struct:!a.includes('-struct'),other:!a.includes('-other'),iso:a.includes('iso')});renderScope();S.clashRan=1;if(!S.viewer)showTab('R','review');const cl=doClash();cl.slice(0,8).forEach(c=>{const x=byId.get(c.a),y=byId.get(c.b);log(`  #${c.a} ${T[x.t].label} × #${c.b} ${T[y.t].label}  ${LV[c.l].name} (${f2(c.c[0],1)}, ${f2(c.c[1],1)})`,'mu');});if(cl.length>8)log(`  … ${cl.length-8} more in the Review panel`,'mu');},
  check(){showTab('R','review');$('#bReview').click();S.review.forEach(r=>log(`  ${r.st.toUpperCase().padEnd(5)} ${r.name}: ${r.msg}`,r.st==='pass'?'ok':r.st==='warn'?'wn':'er'));},
  undo(){undo();}, redo(){redo();}, export(){copy(JSON.stringify({v:1,P,G,R,M}),'Model JSON');}, reset(){$('#bReset').click();}, cls(){tlog.innerHTML='';},
+ viewer(a){setViewer(a[0]!=='off');},
+ isolate(a){const k=a[0]||'all';if(k!=='all'&&!SERV.includes(k))return log('isolate all|fire|hyd|mech|elec','er');isolate(k);log(`showing ${k==='all'?'all services':DISC[k].n+' only'}`,'ok');},
  snap(a){const v=num(a[0]);if(v==null)return log('snap <metres>, 0 for none','er');S.snap=v;applySnap();$('#snapSel').value=[0,.05,.1,.25,.5,1].includes(v)?String(v):$('#snapSel').value;log(`snap ${v} m`,'ok');}};
 const ALIAS={ls:'list',rm:'del',delete:'del',remove:'del',select:'sel',h:'help','?':'help',lvl:'level',mv:'move',clear_all:'clear',schedule:'sched',review:'check',clashes:'clash',generate:'gen',place:'add'};
 function vis(d,on){if(!DISC[d])return log('show|hide arch|struct|ceil|fire|hyd|mech|elec','er');S.vis[d]=on;renderLayers();updVis();log(`${on?'showing':'hiding'} ${DISC[d].n}`,'ok');}
@@ -1018,6 +1106,39 @@ function run(line){line=line.trim();if(!line)return;log('› '+line,'c');const[c
 $('#tform').addEventListener('submit',ev=>{ev.preventDefault();const v=$('#tin').value;if(v.trim()){hist.push(v);hi=hist.length;}$('#tin').value='';run(v);});
 $('#tin').addEventListener('keydown',ev=>{if(ev.key==='ArrowUp'&&hist.length){ev.preventDefault();hi=Math.max(0,hi-1);$('#tin').value=hist[hi]||'';}else if(ev.key==='ArrowDown'){ev.preventDefault();hi=Math.min(hist.length,hi+1);$('#tin').value=hist[hi]||'';}});
 
+/* ---------------- Phone viewer ---------------- */
+function sheetTab(t){$$('.sh-tabs [data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===t));$$('.sh-body>section').forEach(x=>x.classList.toggle('on',x.id==='st-'+t));if($('#sheet').classList.contains('min')){$('#sheet').classList.remove('min');$('#shMin').textContent='▾';resize();}}
+function renderVServ(){if(!S.viewer)return;const cnt={};for(const e of M.els){const d=T[e.t].disc;cnt[d]=(cnt[d]||0)+1;}
+ const isoOn=k=>k==='all'?SERV.every(d=>S.vis[d]):SERV.every(d=>!!S.vis[d]===(d===k));
+ $('#st-serv').innerHTML=`<h4>Services</h4><div class="chips">${['all',...SERV].map(k=>`<button class="chip-t${isoOn(k)?' on':''}" data-iso="${k}">${k==='all'?'All combined':`<i class="sw" style="background:${DISC[k].c}"></i>${DISC[k].n} only`}</button>`).join('')}</div>
+ <h4>Layers</h4><div class="chips">${Object.entries(DISC).map(([k,d])=>`<button class="chip-t${S.vis[k]?' on':''}" data-vl="${k}"><i class="sw" style="background:${d.c}"></i>${d.n} <small>${(cnt[k]||0).toLocaleString()}</small></button>`).join('')}<button class="chip-t${S.xray?' on':''}" data-xr="1">X-ray</button></div>
+ <h4>Levels shown</h4><div class="chips">${[['all','All levels'],['below','Section at level'],['only','This level only']].map(([k,n])=>`<button class="chip-t${S.mode===k?' on':''}" data-md="${k}">${n}</button>`).join('')}</div>
+ <p class="note">Tap an element for details. One finger orbits, two fingers pan and zoom. The viewer is read-only; edit in the studio.</p>`;}
+$('#st-serv').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.iso){isolate(b.dataset.iso,false);}
+ else if(b.dataset.vl){S.vis[b.dataset.vl]=S.vis[b.dataset.vl]?0:1;renderLayers();updVis();}
+ else if(b.dataset.xr){setXray(!S.xray);renderVServ();}
+ else if(b.dataset.md){if(S.view==='plan')setView('3d');setMode(b.dataset.md);}});
+function renderInfo(){const b=$('#st-info');if(!b)return;const es=selEls();
+ if(!es.length){b.innerHTML='<div class="empty"><b>Nothing selected</b>Tap an element in the model, or a clash in the Clashes tab.</div>';return;}
+ b.innerHTML=es.slice(0,6).map(e=>{const t=T[e.t],bx=aabb(e);return`<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div class="ttl"><i class="sw" style="background:${t.color};width:14px;height:14px"></i><b>${esc(t.label)}</b><span class="chip">${DISC[t.disc].n}</span></div>
+ <dl class="kv"><dt>Level</dt><dd>${LV[e.lvl]?.name}</dd>${t.kind==='obj'?`<dt>Position</dt><dd>${f2(e.x)}, ${f2(e.y)}</dd><dt>Size</dt><dd>${f2(e.w)} × ${f2(e.d)} × ${f2(e.hgt)} m</dd>`:`<dt>From</dt><dd>${f2(e.x)}, ${f2(e.y)}</dd><dt>To</dt><dd>${f2(e.x2)}, ${f2(e.y2)}</dd><dt>${isWallT(t)?'Thickness × height':'Section'}</dt><dd>${t.prof==='round'?'Ø '+Math.round(e.w*1000)+' mm':Math.round(e.w*1000)+' × '+Math.round(e.hgt*1000)+' mm'}</dd><dt>Length</dt><dd>${f2(runLen(e))} m</dd>`}
+ <dt>Bottom RL</dt><dd>${f2(bx[2],3)}</dd><dt>Top RL</dt><dd>${f2(bx[5],3)}</dd>${e.tag?`<dt>Tag</dt><dd>${esc(e.tag)}</dd>`:''}<dt>ID</dt><dd>#${e.id}</dd></dl>${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>`;}).join('')+(es.length>6?`<p class="note">and ${es.length-6} more.</p>`:'')+
+ `<div class="g2" style="margin-top:10px"><button class="btn" data-vi="zoom">Zoom to</button><button class="btn" data-vi="clear">Clear</button></div>`;}
+$('#st-info').addEventListener('click',ev=>{const a=ev.target.closest('[data-vi]')?.dataset.vi;if(a==='zoom')zoomTo(S.sel);else if(a==='clear')setSel([]);});
+$('.sh-tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-st]');if(b)sheetTab(b.dataset.st);});
+$('#shMin').onclick=()=>{const m=$('#sheet').classList.toggle('min');$('#shMin').textContent=m?'▴':'▾';resize();};
+function setViewer(on){if(on===S.viewer)return;S.viewer=on;document.body.classList.toggle('viewer',on);$('#left').classList.remove('open');$('#right').classList.remove('open');
+ if(on){setTool('select');$('#st-clash').append($('#clashBox'));if(S.mode==='all'&&S.view==='3d')setMode('below');renderVServ();renderInfo();}
+ else{$('#clashSlot').append($('#clashBox'));attachGizmo();}
+ try{localStorage.setItem('bss-viewer',on?'1':'0');}catch(e){}
+ if((location.hash==='#viewer')!==on){try{location.hash=on?'viewer':'';}catch(e){}}
+ hint();setTimeout(()=>{resize();fit();},30);log(on?'viewer on (read-only). Type viewer off or press the back arrow to edit.':'viewer off','c');}
+$('#bViewer').onclick=()=>setViewer(true);$('#vExit').onclick=()=>setViewer(false);$('#vFit').onclick=()=>fit();
+$('#vLvl').addEventListener('change',ev=>setLevel(+ev.target.value));
+$('#vView').addEventListener('click',ev=>{const b=ev.target.closest('button[data-v]');if(b)setView(b.dataset.v);});
+addEventListener('hashchange',()=>setViewer(location.hash==='#viewer'));
+
 /* ---------------- Start ---------------- */
 renderLib();buildRForm();applySnap();
 let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
@@ -1025,7 +1146,9 @@ log('Services Studio. Type help for commands, or use the panels.','mu');
 if(saved?.M?.els?.length){P={...DEF_P,...saved.P};G={...DEF_P,...saved.G};R={...DEF_R,...saved.R};M=saved.M;derive();buildForm();buildRForm();rebuildAll();fillLevels();
  log(`Restored your last model: ${M.els.length.toLocaleString()} elements. Reset in the Building tab starts over.`,'ok');}
 else{buildForm();gen('all',true);}
+renderScope();
 resize();applyTheme();setLevel(S.lvl,true);updClip();fit();renderSched();hint();
+{let pref=null;try{pref=localStorage.getItem('bss-viewer');}catch(e){}if(location.hash==='#viewer'||(pref!=='0'&&innerWidth<=600))setViewer(true);}
 window.__studio={S,get M(){return M},get G(){return G},T,run,review,clashRun};
 }
 </script>
