@@ -399,6 +399,13 @@ O('grille','mech','Return air grille','box',.6,.6,.06,'#bef264',cdev(.02));
 O('fcu','mech','Fan coil unit','box',1.2,.6,.3,'#15803d',l=>Z.duct(l)-.15);
 O('ahu','mech','Air handling unit','box',4,2,2,'#15803d',f0);
 O('chiller','mech','Air-cooled chiller','box',3.5,1.6,2.2,'#0f766e',f0);
+Rn('riserEA','mech','Toilet exhaust riser','rect',.4,.3,'#9333ea',f0,{vert:1});
+O('exGrille','mech','Toilet exhaust grille','box',.6,.6,.06,'#d8b4fe',cdev(.02));
+O('exFan','mech','Toilet exhaust fan','box',.9,.9,.7,'#7e22ce',f0);
+O('spFan','mech','Stair pressurisation fan','box',1.4,1,1,'#6d28d9',f0);
+Rn('ductSP','mech','Stair pressurisation duct','rect',.6,.6,'#8b5cf6',f0);
+O('hhwPlant','mech','Heating hot water heat pump','box',3,1.4,1.8,'#ea580c',f0);
+Rn('hhwPipe','mech','Heating hot water pipe','round',.1,.1,'#f97316',()=>.15);
 
 Rn('tray','elec','Cable tray','tray',.3,.1,'#f59e0b',l=>Z.tray(l));
 Rn('trayRiser','elec','Cable tray riser','tray',.4,.1,'#d97706',f0,{vert:1});
@@ -407,8 +414,18 @@ O('exitSign','elec','Exit sign','box',.35,.06,.2,'#10b981',()=>2.3,{glow:1});
 O('db','elec','Distribution board','box',.8,.25,1.2,'#b45309',()=>.6);
 O('msb','elec','Main switchboard','box',4,.8,2.2,'#92400e',f0);
 O('gen','elec','Standby generator','box',4.5,1.6,2.2,'#78350f',f0);
+O('emLight','elec','Emergency light','cyl',.2,.2,.05,'#a3e635',cdev(.03),{glow:1});
+O('floorBox','elec','Floor power and data box','box',.3,.3,.08,'#ca8a04',()=>-.06);
+Rn('commsRiser','elec','Communications tray riser','tray',.3,.1,'#0284c7',f0,{vert:1});
+O('fdRack','elec','Floor distributor rack','box',.6,.6,2,'#0369a1',f0);
+O('sub','elec','Padmount substation','box',3,2.4,2.2,'#57534e',f0);
+Rn('conduit','elec','Consumer mains conduit','round',.12,.12,'#a16207',()=>-.2);
+O('mssb','elec','Mechanical services switchboard','box',2.4,.6,2,'#b45309',f0);
+O('pvArray','elec','Solar PV array','box',6,3,.12,'#1e3a8a',()=>.5);
+O('inverter','elec','PV inverter','box',.8,.3,1,'#1e40af',()=>.3);
+Rn('airTerm','elec','Lightning air terminal','round',.05,.05,'#525252',()=>3.5,{vert:1});
 
-const CEIL=new Set(['sprHead','detector','sounder','diffuser','grille','light']);
+const CEIL=new Set(['sprHead','detector','sounder','diffuser','grille','exGrille','light','emLight']);
 const isWallT=t=>t.prof==='wall'||t.prof==='cw';
 
 /* ---------------- State ---------------- */
@@ -416,7 +433,7 @@ const DEF_P={shape:'rect',W:42,D:24,N:8,f2fG:4.5,f2f:4.2,slab:.25,beam:.45,gx:8.
 const SHAPE_DEF={rect:{W:42,D:24,coreX:0,coreY:0},L:{W:48,D:36,coreX:0,coreY:9},court:{W:54,D:42,coreX:0,coreY:-14.7}};
 const RULES=['ceil','sprS','detS','ltS','ltW','difS','difQ','plant'];
 const MASS=['shape','W','D','N','f2fG','f2f','slab','beam','gx','gy','coreW','coreD','coreX','coreY'];
-const DEF_R={sprR:2.9,sprA:12,sprMin:1.8,detR:7.2,hrR:40,lpd:4.5,sa:4,conn:.3,fall:1.65,extR:15,alR:10};
+const DEF_R={sprR:2.9,sprA:12,sprMin:1.8,detR:7.2,hrR:40,lpd:4.5,sa:4,conn:.3,fall:1.65,extR:15,alR:10,emR:6};
 P={...DEF_P};G={...DEF_P};R={...DEF_R};M={els:[],nextId:1};
 const S={lvl:3,mode:'below',view:'3d',sel:[],tool:'select',ttype:null,snap:.1,ortho:true,xray:false,
  vis:{arch:1,struct:1,ceil:0,fire:1,hyd:1,mech:1,elec:1},grid:true,draw:null,clip:[-1e9,1e9],dm:'move',clashes:[],review:[],
@@ -543,13 +560,15 @@ function genArch(){M={els:[],nextId:1};const N=G.N,c=CORE,X=c.X;
 
 /* Lay a run along the first candidate path that stays inside the footprint and
    clears every other trade (and structure); falls back to the first candidate. */
-function routeRun(k,l,cands,h,inFp=true){const d=T[k].disc,ov=(A,B)=>A[0]<B[3]&&A[3]>B[0]&&A[1]<B[4]&&A[4]>B[1]&&A[2]<B[5]&&A[5]>B[2],dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
- const E=LV[l].e,obs=M.els.filter(e=>!T[e.t].noclash&&!T[e.t].host&&T[e.t].disc!==d).map(aabb).filter(b=>b[5]>E-1&&b[2]<E+fl(l));
+function routeRun(k,l,cands,h,inFp=true){const d=T[k].disc,ov=(A,B)=>A[0]<B[3]&&A[3]>B[0]&&A[1]<B[4]&&A[4]>B[1]&&A[2]<B[5]&&A[5]>B[2],dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),H=p=>p[2]??h;
+ const E=LV[l].e,obs=M.els.filter(e=>!T[e.t].noclash&&!T[e.t].host&&T[e.t].disc!==d).map(aabb).filter(b=>b[5]>E-1&&b[2]<E+fl(l)+3);
  const ok=pts=>pts.every((a,i)=>{if(i===pts.length-1)return true;const b=pts[i+1],n=Math.max(1,Math.ceil(dist(a,b)/.25));
   if(inFp)for(let j=0;j<=n;j++)if(!inside(a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n))return false;
-  const bx=aabb(mkTmp(k,l,{x:a[0],y:a[1],x2:b[0],y2:b[1],h,h2:h}));return!obs.some(o=>ov(o,bx));});
- const pts=(cands.find(ok)||cands[0]).filter((p,i,a)=>!i||dist(p,a[i-1])>.01);
- for(let i=0;i<pts.length-1;i++)add(mk(k,l,{x:pts[i][0],y:pts[i][1],x2:pts[i+1][0],y2:pts[i+1][1],h,h2:h}));return pts;}
+  const bx=aabb(mkTmp(k,l,{x:a[0],y:a[1],x2:b[0],y2:b[1],h:H(a),h2:H(b)}));return!obs.some(o=>ov(o,bx));});
+ const pts=(cands.find(ok)||cands[0]).filter((p,i,a)=>!i||dist(p,a[i-1])>.01||Math.abs(H(p)-H(a[i-1]))>.01);
+ for(let i=0;i<pts.length-1;i++)add(mk(k,l,{x:pts[i][0],y:pts[i][1],x2:pts[i+1][0],y2:pts[i+1][1],h:H(pts[i]),h2:H(pts[i+1])}));return pts;}
+/* Z-shaped detours between two plan points through the given cross-lines */
+const Zs=(a,b,ys,xs)=>[...ys.map(y=>[a,[a[0],y],[b[0],y],b]),...xs.map(x=>[a,[x,a[1]],[x,b[1]],b])];
 /* L-shaped candidate paths between two plan points, both ways round */
 const Ls=(a,b)=>[[a,[a[0],b[1]],b],[a,[b[0],a[1]],b]];
 
@@ -595,31 +614,60 @@ function genFire(){clearDisc('fire');const c=CORE,X=c.X,N=G.N,top=LV[N].e,hrX=[c
  hrX.forEach((x,i)=>{if(!inFoot(x-(i?-.3:.3),hrY,.3))return;const rx=i?c.x1:c.x0,ox=i?c.x1+.45:c.x0-.45;
   routeRun('firePipe',0,[[HR,[HR[0],LO],[ox,LO],[ox,hrY+.25],[rx,hrY+.25]]],.2,false);});}
 
-function genMech(){clearDisc('mech');const c=CORE,X=c.X,N=G.N,top=LV[N].e;
+function genMech(){clearDisc('mech');const c=CORE,X=c.X,N=G.N,top=LV[N].e,ex=[X(10.6),c.y0+.9],ym=rd((c.sy+c.y1)/2),he=G.ceil+.16;
  for(let l=0;l<N;l++){const fx=fixedRects(l);
   const diffs=devGrid(G.difS,.5).map(([x,y])=>mk('diffuser',l,{x,y}));nudge(diffs,fx);diffs.forEach(add);
   net(l,{main:'ductSA',br:'ductBr',devs:diffs,off:2.4,clr:.75,hm:Z.duct(l),hb:Z.br(l),riser:[X(3.75),c.y0+.9]});
   const g=mk('grille',l,{x:X(5.25),y:c.y0-.7});nudge([g],fx);add(g);const hd=Z.duct(l);
   add(mk('ductRA',l,{x:X(5.25),y:c.y0+.9,x2:X(5.25),y2:g.y,h:hd,h2:hd}));
-  if(Math.abs(g.x-X(5.25))>.01)add(mk('ductRA',l,{x:X(5.25),y:g.y,x2:g.x,y2:g.y,h:hd,h2:hd}));}
+  if(Math.abs(g.x-X(5.25))>.01)add(mk('ductRA',l,{x:X(5.25),y:g.y,x2:g.x,y2:g.y,h:hd,h2:hd}));
+  /* toilet exhaust: ceiling grille in the toilets, duct under the hydraulic zone to the riser */
+  add(mk('exGrille',l,{x:ex[0],y:ym}));add(mk('ductEA',l,{x:ex[0],y:ym,x2:ex[0],y2:ex[1],h:he,h2:he}));}
  add(mk('riserSA',0,{x:X(3.75),y:c.y0+.9,x2:X(3.75),y2:c.y0+.9,h:0,h2:top+1.2}));
  add(mk('riserRA',0,{x:X(5.25),y:c.y0+.9,x2:X(5.25),y2:c.y0+.9,h:0,h2:top+1.6}));
+ add(mk('riserEA',0,{x:ex[0],y:ex[1],x2:ex[0],y2:ex[1],h:he,h2:top+3.5}));
+ /* fans on the plant room roof: toilet exhaust, and pressurisation into the top of each stair */
+ add(mk('exFan',N,{x:ex[0],y:ex[1],h:3.5}));
+ for(const x of[X(1.5),X(12.5)]){add(mk('spFan',N,{x,y:ym,h:3.5}));add(mk('ductSP',N,{x,y:ym,x2:x,y2:ym,h:.2,h2:3.5}));}
  if(G.plant){const a=add(mk('ahu',N,place(N,4,2,X(4.5),c.y0-5)));
   const L=(k,pts,h)=>{for(let i=0;i<pts.length-1;i++)add(mk(k,N,{x:pts[i][0],y:pts[i][1],x2:pts[i+1][0],y2:pts[i+1][1],h,h2:h}));};
   L('ductSA',[[X(3.75),c.y0+.9],[X(3.75),a.y],[a.x,a.y]],1.0);
   L('ductRA',[[X(5.25),c.y0+.9],[X(5.25),a.y],[a.x,a.y]],1.6);
-  for(const[px,py,h]of[[X(10),c.y1+4,.45],[X(14)+3,c.y1+4,.7]]){const ch=add(mk('chiller',N,place(N,3.5,1.6,px,py)));L('chwPipe',[[ch.x,ch.y],[ch.x,a.y+.6],[a.x,a.y+.6]],h);}}}
+  for(const[px,py,h]of[[X(10),c.y1+4,.45],[X(14)+3,c.y1+4,.7]]){const ch=add(mk('chiller',N,place(N,3.5,1.6,px,py)));L('chwPipe',[[ch.x,ch.y],[ch.x,a.y+.6],[a.x,a.y+.6]],h);}
+  /* heating hot water heat pump, flow and return to the AHU heating coil */
+  const hp=add(mk('hhwPlant',N,place(N,3,1.4,X(-1),c.y0-5)));
+  for(const dy of[-.25,.25])routeRun('hhwPipe',N,Ls([hp.x,hp.y+dy],[a.x,a.y+dy]),.15);}}
 
-function genElec(){clearDisc('elec');const c=CORE,X=c.X,N=G.N,top=LV[N].e;
+function genElec(){clearDisc('elec');const c=CORE,X=c.X,N=G.N,top=LV[N].e,RS=[X(8.5),c.y0+.5],CR=[X(12.5),c.y0+.4];
  for(let l=0;l<N;l++){const fx=fixedRects(l),xs=spread(-G.W/2,G.W/2,G.ltS),ys=spread(-G.D/2,G.D/2,G.ltS),lights=[];
+  /* emergency lighting first, so the general lighting grid nudges around it */
+  const em=devGrid(R.emR*1.3,.3).map(([x,y])=>mk('emLight',l,{x,y}));nudge(em,fx);fillGaps(l,em,'emLight',R.emR,fx);em.forEach(add);
   for(const x of xs)for(const y of ys)if(inFoot(x,y,.8)&&!inCore(x,y,.9))lights.push(mk('light',l,{x,y}));
   nudge(lights,fx);lights.forEach(add);
-  net(l,{main:'tray',off:3.6,clr:.5,hm:Z.tray(l),riser:[X(8.5),c.y0+.5]});
-  add(mk('db',l,{x:X(8.5),y:c.y0+1.45}));
-  for(const x of[X(1.5),X(12.5)])if(inFoot(x,c.y1+.3,.1))add(mk('exitSign',l,{x,y:c.y1+.14}));}
- add(mk('trayRiser',0,{x:X(8.5),y:c.y0+.5,x2:X(8.5),y2:c.y0+.5,h:0,h2:top}));
- add(mk('msb',0,place(0,4,.8,X(8.5),c.y0-6)));
- if(G.plant)add(mk('gen',N,place(N,4.5,1.6,X(12),c.y1+5)));}
+  net(l,{main:'tray',off:3.6,clr:.5,hm:Z.tray(l),riser:RS});
+  add(mk('db',l,{x:X(8.5),y:c.y0+1.45}));add(mk('fdRack',l,{x:CR[0],y:c.y0+1.25}));
+  for(const x of[X(1.5),X(12.5)])if(inFoot(x,c.y1+.3,.1))add(mk('exitSign',l,{x,y:c.y1+.14}));
+  /* power and data floor boxes on a 6 m grid, kept clear of columns */
+  const cols=M.els.filter(e=>e.lvl===l&&e.t==='column');
+  if(l)for(const[x,y]of devGrid(6,.6,.6,1))if(!cols.some(k=>Math.abs(k.x-x)<.7&&Math.abs(k.y-y)<.7))add(mk('floorBox',l,{x,y}));}
+ add(mk('trayRiser',0,{x:RS[0],y:RS[1],x2:RS[0],y2:RS[1],h:0,h2:top+.3}));
+ add(mk('commsRiser',0,{x:CR[0],y:CR[1],x2:CR[0],y2:CR[1],h:0,h2:LV[N-1].e+2}));
+ /* incoming supply: padmount substation outside, consumer mains in conduit to the MSB,
+    then tray up into the riser */
+ const m=add(mk('msb',0,place(0,4,.8,X(8.5),c.y0-6))),cx=rd(m.x+1.2,2);
+ {let y=m.y;while(y>-400&&inside(cx,y))y-=.05;const sy=rd(y-3,2);add(mk('sub',0,{x:cx,y:sy}));
+  add(mk('conduit',0,{x:cx,y:sy,x2:cx,y2:m.y,h:-.2,h2:-.2}));add(mk('conduit',0,{x:cx,y:m.y,x2:cx,y2:m.y,h:-.2,h2:.3}));}
+ {const th=Z.tray(0),C=[],ys=[c.y0-1,c.y0-2,c.y0-3,m.y+1.5,m.y-1.5],xs=[c.x0-1,c.x1+1,RS[0]+1.5,RS[0]-1.5];
+  for(const dx of[0,-1.5,1.5,-1,1,-.5,.5]){const p=[rd(m.x+dx,2),m.y];for(const q of[...Ls(p,RS),...Zs(p,RS,ys,xs)])C.push([[...p,2.2],[...p,th],...q.slice(1).map(v=>[...v,th])]);}
+  routeRun('tray',0,C,th);}
+ if(G.plant){const g=add(mk('gen',N,place(N,4.5,1.6,X(12),c.y1+5)));
+  const ms=add(mk('mssb',N,place(N,2.4,.6,X(13),c.y0-3)));
+  const inv=add(mk('inverter',N,place(N,.8,.3,X(10),c.y0-2.5)));
+  for(const[x,y]of[[-G.W/2+5,G.D/2-3],[G.W/2-5,-G.D/2+3],[G.W/2-5,G.D/2-3],[-G.W/2+5,-G.D/2+3]])add(mk('pvArray',N,place(N,6,3,x,y)));
+  const via=p=>[...Ls(p,RS),...Ls(p,[RS[0],c.y0-.6]).map(q=>[...q,RS]),...Ls(p,[RS[0],c.y1+.6]).map(q=>[...q,RS]),
+   ...Zs(p,RS,[c.y0-.6,c.y0-1.5,c.y0-3,c.y1+.6,c.y1+1.5,c.y1+3,p[1]+1.5,p[1]-1.5],[c.x0-.6,c.x1+.6,c.x0-2,c.x1+2,p[0]+3,p[0]-3])];
+  for(const e of[g,ms,inv])routeRun('tray',N,via([e.x,e.y]),.3);}
+ add(mk('airTerm',N,{x:G.coreX,y:G.coreY,x2:G.coreX,y2:G.coreY,h:3.5,h2:6.5}));}
 
 function genHyd(){clearDisc('hyd');const c=CORE,X=c.X,N=G.N,top=LV[N].e,sl=G.slab;
  const seg=(k,l,pts,hs,o={})=>{for(let i=0;i<pts.length-1;i++)add(mk(k,l,{x:pts[i][0],y:pts[i][1],x2:pts[i+1][0],y2:pts[i+1][1],h:hs[i],h2:hs[i+1],...o}));};
@@ -958,7 +1006,7 @@ function review(){if(!M.els.length)return[];const pts=samples(),area=nla(),N=G.N
   const heads=by('sprHead'),dets=by('detector'),lights=by('light'),diffs=by('diffuser');
   const sprRuns=es.filter(e=>e.t==='sprBr'||e.t==='sprMain'),ductRuns=es.filter(e=>e.t==='ductBr'||e.t==='ductSA');
   const close=[];for(let i=0;i<heads.length;i++)for(let j=i+1;j<heads.length;j++)if(Math.hypot(heads[i].x-heads[j].x,heads[i].y-heads[j].y)<R.sprMin)close.push(heads[i].id,heads[j].id);
-  L.push({l,E,name:LV[l].name,heads,sprGap:gaps(pts,heads,R.sprR),detGap:gaps(pts,dets,R.detR),hrGap:gaps(pts,by('hoseReel'),R.hrR),exGap:gaps(pts,by('extinguisher'),R.extR),alGap:gaps(pts,by('sounder'),R.alR),
+  L.push({l,E,name:LV[l].name,heads,sprGap:gaps(pts,heads,R.sprR),detGap:gaps(pts,dets,R.detR),hrGap:gaps(pts,by('hoseReel'),R.hrR),exGap:gaps(pts,by('extinguisher'),R.extR),alGap:gaps(pts,by('sounder'),R.alR),emGap:gaps(pts,by('emLight'),R.emR),
    apH:heads.length?area/heads.length:Infinity,close,lpd:lights.reduce((s,e)=>s+(+e.load||0),0)/area,sa:diffs.reduce((s,e)=>s+(+e.q||0),0)/area,
    hv:by('hydValve').length,db:by('db').length,unH:heads.filter(h=>!onRun(h,sprRuns)),unD:diffs.filter(d=>!onRun(d,ductRuns))});}
  const P3=(lv,ps,z)=>ps.map(p=>[p[0],p[1],lv.E+z]);
@@ -978,6 +1026,10 @@ function review(){if(!M.els.length)return[];const pts=samples(),area=nla(),N=G.N
  {const w=L.reduce((m,v)=>v.lpd>m.lpd?v:m,L[0]);rows.push({name:'Lighting power density',st:w.lpd<=R.lpd?'pass':'fail',msg:`Highest ${w.name}: ${f2(w.lpd)} W/m² against ${R.lpd} W/m² (net area ${f2(area,0)} m²).`});}
  {const w=L.reduce((m,v)=>v.sa<m.sa?v:m,L[0]);rows.push({name:'Supply air rate',st:w.sa>=R.sa?'pass':'fail',msg:`Lowest ${w.name}: ${f2(w.sa)} L/s·m² against ${R.sa} L/s·m².`});}
  {const ids=L.flatMap(v=>v.unD.map(e=>e.id));rows.push({name:'Diffusers on ductwork',st:ids.length?'fail':'pass',msg:ids.length?`${ids.length} diffusers are not under a supply duct.`:'Every diffuser sits under a supply duct.',ids});}
+ cov('Emergency lighting coverage','emGap',R.emR,G.ceil);
+ {const miss=L.filter(v=>!M.els.some(e=>e.lvl===v.l&&e.t==='exGrille'));rows.push({name:'Toilet exhaust per level',st:miss.length?'fail':'pass',msg:miss.length?`No toilet exhaust on ${miss.map(v=>v.name).join(', ')}.`:'Every level has toilet exhaust ducted to the exhaust riser.'});}
+ {const miss=L.filter(v=>!M.els.some(e=>e.lvl===v.l&&e.t==='fdRack'));rows.push({name:'Floor distributor per level',st:miss.length?'fail':'pass',msg:miss.length?`Missing on ${miss.map(v=>v.name).join(', ')}.`:'Every level has a communications floor distributor.'});}
+ {const need=['sub','conduit','msb','trayRiser',...(G.plant?['gen']:[])],miss=need.filter(k=>!M.els.some(e=>e.t===k));rows.push({name:'Electrical supply chain',st:miss.length?'fail':'pass',msg:miss.length?`Missing: ${miss.map(k=>T[k].label.toLowerCase()).join(', ')}.`:`Substation, consumer mains, main switchboard and riser are in place${G.plant?', with standby generator':''}.`});}
  {const miss=L.filter(v=>!v.db);rows.push({name:'Distribution board per level',st:miss.length?'fail':'pass',msg:miss.length?`Missing on ${miss.map(v=>v.name).join(', ')}.`:'Every level has a distribution board.'});}
  {const fx=M.els.filter(e=>e.t==='wc'||e.t==='basin'),dr=k=>M.els.filter(e=>e.t===k&&T[e.t].kind==='run'&&Math.hypot(e.x2-e.x,e.y2-e.y)<.01&&Math.abs(e.h2-e.h)>.05);
   const cw=dr('cwPipe'),hw=dr('hwPipe'),dn=[...dr('sanPipe'),...dr('wastePipe')].map(e=>[e,aabb(e)]),near=(f,ds)=>ds.some(d=>d.lvl===f.lvl&&Math.hypot(d.x-f.x,d.y-f.y)<=R.conn+.1);
@@ -1009,7 +1061,7 @@ function setP(k,v){if(k==='shape'){if(!SHAPE_DEF[v])return false;P.shape=v;Objec
  let n=parseFloat(v);if(!isFinite(n))return false;const [a,b]=LIM[k]||[-1e9,1e9];n=Math.max(a,Math.min(b,n));if(k==='N')n=Math.round(n);P[k]=rd(n);return true;}
 $('#bform').addEventListener('change',ev=>{const k=ev.target.dataset.p;if(!k)return;const v=ev.target.type==='checkbox'?ev.target.checked:ev.target.value;
  if(setP(k,v)){log(`set ${k} ${P[k]}`,'c');if(k==='shape')buildForm();else if(ev.target.type!=='checkbox')ev.target.value=P[k];}else ev.target.value=P[k];pendNote();save();});
-const RDEF=[['sprR','Max distance to a sprinkler','m'],['sprA','Max floor area per sprinkler','m²'],['sprMin','Min sprinkler spacing','m'],['detR','Smoke detector coverage radius','m'],['hrR','Hose reel coverage radius','m'],['lpd','Max lighting power density','W/m²'],['sa','Min supply air rate','L/s·m²'],['conn','Device to pipe or duct tolerance','m'],['fall','Min sanitary drain fall','%'],['extR','Extinguisher reach radius','m'],['alR','Alarm device coverage radius','m']];
+const RDEF=[['sprR','Max distance to a sprinkler','m'],['sprA','Max floor area per sprinkler','m²'],['sprMin','Min sprinkler spacing','m'],['detR','Smoke detector coverage radius','m'],['hrR','Hose reel coverage radius','m'],['lpd','Max lighting power density','W/m²'],['sa','Min supply air rate','L/s·m²'],['conn','Device to pipe or duct tolerance','m'],['fall','Min sanitary drain fall','%'],['extR','Extinguisher reach radius','m'],['alR','Alarm device coverage radius','m'],['emR','Emergency light coverage radius','m']];
 function buildRForm(){$('#rform').innerHTML=RDEF.map(([k,l,u])=>`<label for="r-${k}">${l} <small>${u}</small></label><input class="in" type="number" step="any" inputmode="decimal" id="r-${k}" data-r="${k}" value="${R[k]}">`).join('');}
 $('#rform').addEventListener('change',ev=>{const k=ev.target.dataset.r,n=parseFloat(ev.target.value);if(!k)return;if(isFinite(n)&&n>=0){R[k]=n;save();}ev.target.value=R[k];});
 
