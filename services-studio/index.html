@@ -369,6 +369,12 @@ Rn('cwRiser','hyd','Cold water riser','round',.08,.08,'#2563eb',f0,{vert:1});
 Rn('hwRiser','hyd','Hot water riser','round',.065,.065,'#be185d',f0,{vert:1});
 Rn('sanStack','hyd','Sanitary stack','round',.15,.15,'#78350f',f0,{vert:1});
 Rn('downpipe','hyd','Rainwater downpipe','round',.1,.1,'#06b6d4',f0,{vert:1});
+Rn('wastePipe','hyd','Fixture waste pipe','round',.05,.05,'#b45309',l=>Z.hyd(l)-.25);
+Rn('rwPipe','hyd','Roof drainage pipe','round',.1,.1,'#0891b2',()=>.15);
+Rn('swPipe','hyd','Stormwater drain','round',.15,.15,'#0e7490',()=>-.6);
+O('roofOutlet','hyd','Roof outlet','cyl',.3,.3,.08,'#155e75',f0);
+O('pit','hyd','Drainage pit','box',.9,.9,1,'#64748b',()=>-1);
+O('meter','hyd','Water meter assembly','box',1.2,.4,.6,'#1d4ed8',f0);
 O('wc','hyd','WC pan','box',.38,.7,.4,'#e2e8f0',f0);
 O('basin','hyd','Basin','box',.5,.4,.18,'#e2e8f0',()=>.8);
 O('tank','hyd','Water storage tank','box',3,3,2.2,'#60a5fa',f0);
@@ -404,7 +410,7 @@ const DEF_P={shape:'rect',W:42,D:24,N:8,f2fG:4.5,f2f:4.2,slab:.25,beam:.45,gx:8.
 const SHAPE_DEF={rect:{W:42,D:24,coreX:0,coreY:0},L:{W:48,D:36,coreX:0,coreY:9},court:{W:54,D:42,coreX:0,coreY:-14.7}};
 const RULES=['ceil','sprS','detS','ltS','ltW','difS','difQ','plant'];
 const MASS=['shape','W','D','N','f2fG','f2f','slab','beam','gx','gy','coreW','coreD','coreX','coreY'];
-const DEF_R={sprR:2.9,sprA:12,sprMin:1.8,detR:7.2,hrR:40,lpd:4.5,sa:4,conn:.3};
+const DEF_R={sprR:2.9,sprA:12,sprMin:1.8,detR:7.2,hrR:40,lpd:4.5,sa:4,conn:.3,fall:1.65};
 P={...DEF_P};G={...DEF_P};R={...DEF_R};M={els:[],nextId:1};
 const S={lvl:3,mode:'below',view:'3d',sel:[],tool:'select',ttype:null,snap:.1,ortho:true,xray:false,
  vis:{arch:1,struct:1,ceil:0,fire:1,hyd:1,mech:1,elec:1},grid:true,draw:null,clip:[-1e9,1e9],dm:'move',clashes:[],review:[],
@@ -569,20 +575,86 @@ function genElec(){clearDisc('elec');const c=CORE,X=c.X,N=G.N,top=LV[N].e;
  add(mk('msb',0,place(0,4,.8,X(8.5),c.y0-6)));
  if(G.plant)add(mk('gen',N,place(N,4.5,1.6,X(12),c.y1+5)));}
 
-function genHyd(){clearDisc('hyd');const c=CORE,X=c.X,N=G.N,top=LV[N].e;
- for(let l=0;l<N;l++){
-  for(const t of[8.6,9.5,10.4])add(mk('wc',l,{x:X(t),y:c.y1-.5}));
-  for(const t of[9,10])add(mk('basin',l,{x:X(t),y:c.sy+.35}));
-  const h=Z.hyd(l),hw=h-.12,L=(k,pts,hh)=>{for(let i=0;i<pts.length-1;i++)add(mk(k,l,{x:pts[i][0],y:pts[i][1],x2:pts[i+1][0],y2:pts[i+1][1],h:hh,h2:hh}));};
-  L('cwPipe',[[X(6.35),c.y0+.6],[X(6.35),c.sy+.9],[X(10.6),c.sy+.9]],h);
-  L('hwPipe',[[X(6.75),c.y0+.6],[X(6.75),c.sy+1.2],[X(10.2),c.sy+1.2]],hw);}
- add(mk('cwRiser',0,{x:X(6.35),y:c.y0+.6,x2:X(6.35),y2:c.y0+.6,h:0,h2:top}));
- add(mk('hwRiser',0,{x:X(6.75),y:c.y0+.6,x2:X(6.75),y2:c.y0+.6,h:0,h2:top}));
- add(mk('sanStack',0,{x:X(7.1),y:c.y0+1.2,x2:X(7.1),y2:c.y0+1.2,h:0,h2:top}));
- for(const lp of FP.loops)for(const[vx,vy]of lp){const p=[[.45,.45],[-.45,.45],[.45,-.45],[-.45,-.45]].map(([a,b])=>[vx+a,vy+b]).find(([x,y])=>!inside(x,y));
-  if(p)add(mk('downpipe',0,{x:p[0],y:p[1],x2:p[0],y2:p[1],h:0,h2:top}));}
- add(mk('waterPump',0,place(0,1.5,1,X(6.5),c.y0-5)));
- if(G.plant){add(mk('tank',N,place(N,3,3,X(-2),c.y1+4)));add(mk('hwu',N,place(N,1.8,.9,X(8),c.y0-4)));}}
+function genHyd(){clearDisc('hyd');const c=CORE,X=c.X,N=G.N,top=LV[N].e,sl=G.slab;
+ const seg=(k,l,pts,hs,o={})=>{for(let i=0;i<pts.length-1;i++)add(mk(k,l,{x:pts[i][0],y:pts[i][1],x2:pts[i+1][0],y2:pts[i+1][1],h:hs[i],h2:hs[i+1],...o}));};
+ const flat=(k,l,pts,h,o)=>seg(k,l,pts,pts.map(()=>h),o);
+ const vert=(k,l,x,y,h,h2,o={})=>add(mk(k,l,{x,y,x2:x,y2:y,h,h2,...o}));
+ const dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+ /* heights along a polyline that falls at g (m/m) from h0 at its first point */
+ const fall=(pts,h0,g)=>{const hs=[h0];for(let i=1;i<pts.length;i++)hs.push(hs[i-1]-g*dist(pts[i-1],pts[i]));return hs;};
+ const at=(pts,hs,x,y)=>{for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L2=(b[0]-a[0])**2+(b[1]-a[1])**2,t=L2?((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/L2:0;
+  if(t<-1e-6||t>1+1e-6)continue;if(Math.hypot(a[0]+t*(b[0]-a[0])-x,a[1]+t*(b[1]-a[1])-y)<.02)return hs[i]+(hs[i+1]-hs[i])*t;}return hs[hs.length-1];};
+ const G60=1/60,G40=1/40,G100=1/100,ON=G.plant?1.3:0;
+ /* first candidate route that stays inside the footprint and clears other trades */
+ const route=(k,l,cands,h)=>{const ov=(A,B)=>A[0]<B[3]&&A[3]>B[0]&&A[1]<B[4]&&A[4]>B[1]&&A[2]<B[5]&&A[5]>B[2];
+  const E=LV[l].e,obs=M.els.filter(e=>!T[e.t].noclash&&!T[e.t].host&&T[e.t].disc!=='hyd').map(aabb).filter(b=>b[5]>E-1&&b[2]<E+fl(l));
+  const ok=pts=>pts.every((a,i)=>{if(i===pts.length-1)return true;const b=pts[i+1],n=Math.max(1,Math.ceil(dist(a,b)/.25));
+   for(let j=0;j<=n;j++)if(!inside(a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n))return false;
+   const bx=aabb(mkTmp(k,l,{x:a[0],y:a[1],x2:b[0],y2:b[1],h,h2:h}));return!obs.some(o=>ov(o,bx));});
+  const pts=cands.find(ok)||cands[0];flat(k,l,pts,h);return pts;};
+ const WC=[8.6,9.5,10.4].map(X),BS=[9,10].map(X),cwX=X(6.35),hwX=X(6.75),sx=X(8.25),wy=c.y1-.45,by=c.sy+.3,my=c.sy+.9,hy=c.sy+1.2;
+
+ /* Fixtures, water services and drainage, level by level. Fixtures on level l drain
+    through the slab into graded branches in the ceiling void of the level below
+    (below the ground slab for the ground floor), then into the stack. */
+ for(let l=0;l<N;l++){const h=Z.hyd(l),hw=h-.12;
+  WC.forEach(x=>add(mk('wc',l,{x,y:c.y1-.5})));BS.forEach(x=>add(mk('basin',l,{x,y:c.sy+.35})));
+  flat('cwPipe',l,[[cwX,c.y0+.6],[cwX,my],[WC[2],my]],h);
+  flat('hwPipe',l,[[hwX,c.y0+.6],[hwX,hy],[BS[1]+.1,hy]],hw);
+  for(const x of WC){flat('cwPipe',l,[[x,my],[x,c.y1-.25]],h);vert('cwPipe',l,x,c.y1-.25,h,.75);}
+  for(const x of BS){flat('cwPipe',l,[[x-.1,my],[x-.1,c.sy+.25]],h);vert('cwPipe',l,x-.1,c.sy+.25,h,1.05);
+   flat('hwPipe',l,[[x+.1,hy],[x+.1,c.sy+.25]],hw);vert('hwPipe',l,x+.1,c.sy+.25,hw,1.05);
+   vert('wastePipe',l,x,by,.8,0);}
+  const L=l?l-1:0,ffl=l?fl(l-1):0,t0=ffl-sl-.1;
+  const wp=[[WC[2],wy],[sx,wy]],wh=fall(wp,t0,G60);seg('sanPipe',L,wp,wh);
+  for(const x of WC)vert('sanPipe',L,x,wy,ffl,at(wp,wh,x,wy));
+  const bp=[[BS[1],by],[sx,by],[sx,wy]],bh=fall(bp,t0,G40);seg('wastePipe',L,bp,bh);
+  for(const x of BS)vert('wastePipe',L,x,by,ffl,at(bp,bh,x,by));}
+
+ /* Stormwater: downpipes at every corner, an in-ground ring per footprint loop
+    falling at 1 in 100 to a pit outside the south-west corner. */
+ const ring=[];
+ for(const lp of FP.loops){const n=lp.length,nrm=(a,b)=>{const L=dist(a,b),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];let v=[-u[1],u[0]];if(inside(m[0]+v[0]*.3,m[1]+v[1]*.3))v=[-v[0],-v[1]];return v;};
+  ring.push(lp.map((v,i)=>{const p=lp[(i-1+n)%n],q=lp[(i+1)%n],a=nrm(p,v),b=nrm(v,q);return{v,o:[rd(v[0]+.45*(a[0]+b[0]),2),rd(v[1]+.45*(a[1]+b[1]),2)],in:[rd(v[0]-.5*(a[0]+b[0]),2),rd(v[1]-.5*(a[1]+b[1]),2)]};}));}
+ const swH=[];
+ ring.forEach((nd,ri)=>{const n=nd.length,k=nd.reduce((m,p,i)=>p.o[1]<nd[m].o[1]-1e-6||(Math.abs(p.o[1]-nd[m].o[1])<1e-6&&p.o[0]<nd[m].o[0])?i:m,0);
+  let P=0;const cum=[];for(let j=0;j<n;j++){cum.push(P);P+=dist(nd[(k+j)%n].o,nd[(k+j+1)%n].o);}
+  const hAt=d=>rd(-.5-G100*(P/2-Math.min(d,P-d)),3),pts=[],hs=[];
+  for(let j=0;j<n;j++){const a=nd[(k+j)%n].o,b=nd[(k+j+1)%n].o,ca=cum[j],cb=ca+dist(a,b);
+   if(ca<P/2&&cb>P/2){const t=(P/2-ca)/(cb-ca),m=[rd(a[0]+(b[0]-a[0])*t,2),rd(a[1]+(b[1]-a[1])*t,2)];seg('swPipe',0,[a,m,b],[hAt(ca),hAt(P/2),hAt(cb)]);pts.push(a,m);hs.push(hAt(ca),hAt(P/2));}
+   else{seg('swPipe',0,[a,b],[hAt(ca),hAt(cb)]);pts.push(a);hs.push(hAt(ca));}}
+  pts.push(nd[k].o);hs.push(hAt(P));
+  nd.forEach((p,i)=>{const d=cum[(i-k+n)%n];vert('downpipe',0,p.o[0],p.o[1],hAt(d),top+.15);
+   add(mk('roofOutlet',N,{x:p.in[0],y:p.in[1]}));flat('rwPipe',N,[p.in,p.o],.15);});
+  swH.push({pts,hs,out:nd[k].o,inv:hAt(0)});});
+ {const o=swH[0],pit=[o.out[0],rd(o.out[1]-1.5,2)],ends=[];
+  const e0=o.inv-G100*1.5;seg('swPipe',0,[o.out,pit],[o.inv,e0]);ends.push(e0);
+  /* inner loops (courtyards) run under the building to the outfall corner */
+  for(const r of swH.slice(1)){const s=r.pts.reduce((m,p)=>dist(p,o.out)<dist(m,o.out)?p:m,r.pts[0]),i=r.pts.indexOf(s),hs=r.hs[i];seg('swPipe',0,[s,o.out],[hs,hs-G100*dist(s,o.out)]);}
+  const lo=rd(Math.min(...ends)-.35,2);add(mk('pit',0,{x:pit[0],y:pit[1],h:lo,hgt:-lo,tag:'Stormwater connection'}));}
+
+ /* Sanitary stack, vented through the plant room roof, and the in-ground sewer
+    to a connection pit beyond the nearest outside face. */
+ const out=(x,y)=>{let best=null;for(const[dx,dy]of[[0,1],[0,-1],[1,0],[-1,0]]){let d=0;while(d<400&&inside(x+dx*d,y+dy*d))d+=.05;if(d>=400)continue;
+  let ok=true;for(let e=d+.5;e<400;e+=.5)if(inside(x+dx*e,y+dy*e)){ok=false;break;}if(ok&&(!best||d<best.d))best={dx,dy,d};}return best;};
+ const ex=out(sx,wy);let s0=-.75;
+ if(ex){const D=ex.d+1.5,pit=[rd(sx+ex.dx*D,2),rd(wy+ex.dy*D,2)],dc=ex.d+.45,cp=[sx+ex.dx*dc,wy+ex.dy*dc];
+  const r0=swH[0],sw=at(r0.pts,r0.hs,cp[0],cp[1]);s0=Math.min(s0,rd(sw-.32+G60*dc,3));
+  const e=s0-G60*D;seg('sanPipe',0,[[sx,wy],pit],[s0,e]);
+  const lo=rd(e-.35,2);add(mk('pit',0,{x:pit[0],y:pit[1],h:lo,hgt:-lo,tag:'Sewer connection'}));}
+ vert('sanStack',0,sx,wy,s0,top+3.9);
+
+ /* Water risers, incoming supply and plant connections. */
+ vert('cwRiser',0,cwX,c.y0+.6,0,top+ON);vert('hwRiser',0,hwX,c.y0+.6,0,top+ON);
+ const pu=add(mk('waterPump',0,place(0,1.5,1,X(6.5),c.y0-5)));
+ {let y=pu.y;while(y>-400&&inside(pu.x,y))y-=.05;const my=rd(y-1.5,2);
+  add(mk('meter',0,{x:pu.x,y:my}));vert('cwPipe',0,pu.x,my,-.3,.3);flat('cwPipe',0,[[pu.x,my],[pu.x,pu.y]],-.3);vert('cwPipe',0,pu.x,pu.y,-.3,.5);
+  const P0=[pu.x,pu.y],R0=[cwX,c.y0+.6];
+  route('cwPipe',0,[[P0,[pu.x,R0[1]],R0],[P0,[cwX,pu.y],R0],[P0,[pu.x,c.y0-.4],[cwX,c.y0-.4],R0]],.5);}
+ if(G.plant){const tk=add(mk('tank',N,place(N,3,3,X(-2),c.y1+4))),hu=add(mk('hwu',N,place(N,1.8,.9,X(8),c.y0-4)));
+  const T0=[tk.x,tk.y],H0=[hu.x,hu.y],RC=[cwX,c.y0+.6],RH=[hwX,c.y0+.6];
+  route('cwPipe',N,[[T0,[cwX,tk.y],RC],[T0,[tk.x,RC[1]],RC],[T0,[tk.x,c.y0-.4],[cwX,c.y0-.4],RC],[T0,[tk.x,c.y1+.4],[cwX,c.y1+.4],RC]],ON);
+  route('hwPipe',N,[[H0,[hwX,hu.y],RH],[H0,[hu.x,RH[1]],RH],[H0,[hu.x,c.y0-.4],[hwX,c.y0-.4],RH],[H0,[hu.x,c.y1+.4],[hwX,c.y1+.4],RH]],ON);}}
 const GENS={fire:genFire,hyd:genHyd,mech:genMech,elec:genElec};
 
 /* ---------------- Three.js scene ---------------- */
@@ -863,6 +935,14 @@ function review(){if(!M.els.length)return[];const pts=samples(),area=nla(),N=G.N
  {const w=L.reduce((m,v)=>v.sa<m.sa?v:m,L[0]);rows.push({name:'Supply air rate',st:w.sa>=R.sa?'pass':'fail',msg:`Lowest ${w.name}: ${f2(w.sa)} L/s·m² against ${R.sa} L/s·m².`});}
  {const ids=L.flatMap(v=>v.unD.map(e=>e.id));rows.push({name:'Diffusers on ductwork',st:ids.length?'fail':'pass',msg:ids.length?`${ids.length} diffusers are not under a supply duct.`:'Every diffuser sits under a supply duct.',ids});}
  {const miss=L.filter(v=>!v.db);rows.push({name:'Distribution board per level',st:miss.length?'fail':'pass',msg:miss.length?`Missing on ${miss.map(v=>v.name).join(', ')}.`:'Every level has a distribution board.'});}
+ {const fx=M.els.filter(e=>e.t==='wc'||e.t==='basin'),dr=k=>M.els.filter(e=>e.t===k&&T[e.t].kind==='run'&&Math.hypot(e.x2-e.x,e.y2-e.y)<.01&&Math.abs(e.h2-e.h)>.05);
+  const cw=dr('cwPipe'),hw=dr('hwPipe'),dn=[...dr('sanPipe'),...dr('wastePipe')].map(e=>[e,aabb(e)]),near=(f,ds)=>ds.some(d=>d.lvl===f.lvl&&Math.hypot(d.x-f.x,d.y-f.y)<=R.conn+.1);
+  const dry=fx.filter(f=>!near(f,cw)||(f.t==='basin'&&!near(f,hw))).map(e=>e.id);
+  rows.push({name:'Fixtures on water supply',st:dry.length?'fail':'pass',msg:!fx.length?'No sanitary fixtures in the model.':dry.length?`${dry.length} of ${fx.length} fixtures have no cold water drop${dry.length&&fx.some(f=>f.t==='basin')?' (or hot water to basins)':''} within ${f2(R.conn+.1)} m.`:`All ${fx.length} fixtures have cold water, and basins hot water, dropped to them.`,ids:dry});
+  const und=fx.filter(f=>{const E=LV[f.lvl].e;return!dn.some(([d,b])=>Math.hypot(d.x-f.x,d.y-f.y)<=R.conn+.1&&b[2]<E-.1&&b[5]>=E-.02);}).map(e=>e.id);
+  rows.push({name:'Fixtures drained',st:und.length?'fail':'pass',msg:!fx.length?'No sanitary fixtures in the model.':und.length?`${und.length} of ${fx.length} fixtures have no drain through the floor below them.`:`All ${fx.length} fixtures drain through the slab to a graded branch.`,ids:und});
+  const runs=M.els.filter(e=>(e.t==='sanPipe'||e.t==='wastePipe')&&Math.hypot(e.x2-e.x,e.y2-e.y)>.05),flatR=runs.filter(e=>Math.abs(e.h-e.h2)/Math.hypot(e.x2-e.x,e.y2-e.y)*100<R.fall-.01).map(e=>e.id);
+  rows.push({name:'Sanitary drain falls',st:flatR.length?'fail':'pass',msg:!runs.length?'No graded sanitary drains in the model.':flatR.length?`${flatR.length} of ${runs.length} drain lengths fall less than ${R.fall}%.`:`All ${runs.length} drain lengths fall at ${R.fall}% or more.`,ids:flatR});}
  {const cl=clashRun({pen:false,same:false});rows.push({name:'Hard clashes',st:cl.length?'fail':'pass',msg:cl.length?`${cl.length} hard clashes between disciplines or with structure.`:'No hard clashes between disciplines or with structure.',ids:[...new Set(cl.slice(0,80).flatMap(c=>[c.a,c.b]))],pts:cl.map(c=>c.c)});}
  return rows;}
 function showMarks(pts,color=0xef4444){for(const o of marks.children.slice()){marks.remove(o);o.geometry.dispose();o.material.dispose();}
@@ -885,7 +965,7 @@ function setP(k,v){if(k==='shape'){if(!SHAPE_DEF[v])return false;P.shape=v;Objec
  let n=parseFloat(v);if(!isFinite(n))return false;const [a,b]=LIM[k]||[-1e9,1e9];n=Math.max(a,Math.min(b,n));if(k==='N')n=Math.round(n);P[k]=rd(n);return true;}
 $('#bform').addEventListener('change',ev=>{const k=ev.target.dataset.p;if(!k)return;const v=ev.target.type==='checkbox'?ev.target.checked:ev.target.value;
  if(setP(k,v)){log(`set ${k} ${P[k]}`,'c');if(k==='shape')buildForm();else if(ev.target.type!=='checkbox')ev.target.value=P[k];}else ev.target.value=P[k];pendNote();save();});
-const RDEF=[['sprR','Max distance to a sprinkler','m'],['sprA','Max floor area per sprinkler','m²'],['sprMin','Min sprinkler spacing','m'],['detR','Smoke detector coverage radius','m'],['hrR','Hose reel coverage radius','m'],['lpd','Max lighting power density','W/m²'],['sa','Min supply air rate','L/s·m²'],['conn','Device to pipe or duct tolerance','m']];
+const RDEF=[['sprR','Max distance to a sprinkler','m'],['sprA','Max floor area per sprinkler','m²'],['sprMin','Min sprinkler spacing','m'],['detR','Smoke detector coverage radius','m'],['hrR','Hose reel coverage radius','m'],['lpd','Max lighting power density','W/m²'],['sa','Min supply air rate','L/s·m²'],['conn','Device to pipe or duct tolerance','m'],['fall','Min sanitary drain fall','%']];
 function buildRForm(){$('#rform').innerHTML=RDEF.map(([k,l,u])=>`<label for="r-${k}">${l} <small>${u}</small></label><input class="in" type="number" step="any" inputmode="decimal" id="r-${k}" data-r="${k}" value="${R[k]}">`).join('');}
 $('#rform').addEventListener('change',ev=>{const k=ev.target.dataset.r,n=parseFloat(ev.target.value);if(!k)return;if(isFinite(n)&&n>=0){R[k]=n;save();}ev.target.value=R[k];});
 
