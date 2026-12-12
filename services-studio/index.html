@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building services massing studio</title>
+<meta name="claude:search" content="A 3D building model workspace for building services engineers. Generate a multi-storey massing with slabs, columns, band beams, core, stairs, lifts and curtain wall, then auto-lay fire, hydraulic, mechanical and electrical services and move, edit or add elements by hand or from a command terminal. Plan and 3D views, clash detection, design review checks and a quantity schedule, in the spirit of a Revit or Navisworks coordination model.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+(function(){const r=document.documentElement;let s=null;try{s=localStorage.getItem('bss-theme')}catch(e){}
+if(!r.dataset.theme)r.dataset.theme=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
+<style>
+:root{--font-sans:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--font-mono:'JetBrains Mono',ui-monospace,'SF Mono',monospace;
+--bg:#F8F9FB;--surface:#FFFFFF;--surface-2:#F0F2F5;--hover:#F3F5F8;--border:#E2E5EA;--border-strong:#CBD0D8;--input:#FFFFFF;
+--text:#1A1D23;--text-2:#5F6B7A;--text-3:#8C95A3;--accent:#2563EB;--accent-h:#1D4FD7;--accent-l:#EFF4FF;
+--success:#16A34A;--success-l:#F0FDF4;--warning:#B45309;--warning-l:#FFFBEB;--danger:#DC2626;--danger-l:#FEF2F2;
+--vp:#E8ECF1;--edge:#59616e;--shadow-sm:0 1px 2px rgba(0,0,0,.05);--shadow:0 4px 12px rgba(0,0,0,.08);--shadow-lg:0 12px 32px rgba(0,0,0,.14);
+--focus:0 0 0 3px rgba(37,99,235,.2);color-scheme:light}
+:root[data-theme=dark]{--bg:#0F1117;--surface:#1A1C24;--surface-2:#22242E;--hover:#22242E;--border:#2E3140;--border-strong:#3D4155;--input:#161820;
+--text:#F0F2F5;--text-2:#9AA3B0;--text-3:#6B7584;--accent:#3B82F6;--accent-h:#60A5FA;--accent-l:rgba(59,130,246,.14);
+--success:#22C55E;--success-l:rgba(34,197,94,.12);--warning:#F59E0B;--warning-l:rgba(245,158,11,.12);--danger:#EF4444;--danger-l:rgba(239,68,68,.12);
+--vp:#0B0D12;--edge:#8a93a3;--shadow-sm:0 1px 2px rgba(0,0,0,.3);--shadow:0 4px 12px rgba(0,0,0,.4);--shadow-lg:0 12px 32px rgba(0,0,0,.5);--focus:0 0 0 3px rgba(59,130,246,.3);color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%}
+body{font:14px/1.5 var(--font-sans);color:var(--text);background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:none;box-shadow:var(--focus)}
+small{color:var(--text-3);font-size:11.5px}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap;position:relative;z-index:30}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.mark{width:32px;height:32px;border-radius:9px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}
+.brand b{font-size:15px;font-weight:700;display:block;line-height:1.2}
+.brand small{display:block}
+.hg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;background:var(--surface-2);padding:2px;gap:2px}
+.seg button{border:0;background:transparent;padding:4px 12px;font-weight:600;font-size:13px;color:var(--text-2);border-radius:7px;min-height:30px}
+.seg button.on{background:var(--surface);color:var(--accent);box-shadow:var(--shadow-sm)}
+.ib{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--border);background:var(--surface);border-radius:9px;color:var(--text-2);flex:none;transition:background .15s,color .15s}
+.ib:hover{background:var(--hover);color:var(--text)}
+.ib.on{background:var(--accent-l);color:var(--accent);border-color:var(--accent)}
+.ib svg{width:18px;height:18px}
+select,.in{background:var(--input);border:1px solid var(--border-strong);border-radius:7px;padding:4px 8px;min-height:34px;font-size:13.5px}
+.in:focus,select:focus{border-color:var(--accent)}
+[data-theme=light] .i-moon,[data-theme=dark] .i-sun{display:none}
+#app{display:grid;grid-template-columns:290px minmax(0,1fr) 340px;min-height:0}
+aside{background:var(--surface);overflow:auto;min-height:0}
+#left{border-right:1px solid var(--border)}
+#right{border-left:1px solid var(--border)}
+.tabs{display:flex;position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);z-index:2}
+.tabs button{flex:1;border:0;background:none;padding:11px 6px 9px;font-weight:600;font-size:13px;color:var(--text-2);border-bottom:2px solid transparent}
+.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.pane{display:none;padding:14px 14px 28px}
+.pane.on{display:block}
+h4{font-size:12.5px;font-weight:600;color:var(--text-2);margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+.pane>h4:first-child,.pane>div:first-child>h4:first-child{margin-top:2px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.fg{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:6px 10px;align-items:center}
+.fg label{font-size:13px;color:var(--text-2);line-height:1.25}
+.fg input.in,.fg select{width:100%}
+.fg input[type=checkbox]{width:18px;height:18px;justify-self:start;accent-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:13px;min-height:36px;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--hover);border-color:var(--border-strong)}
+.btn.p{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.p:hover{background:var(--accent-h)}
+.btn.d{color:var(--danger)}
+.btn.w{width:100%}
+.btn i{width:9px;height:9px;border-radius:3px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.note{font-size:12px;color:var(--text-3);margin-top:8px;line-height:1.45}
+.pend{display:none;margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--warning-l);color:var(--warning);font-size:12.5px;font-weight:500}
+.pend.on{display:block}
+.lib{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lib button{display:flex;align-items:center;gap:7px;text-align:left;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12.5px;min-height:42px;line-height:1.2}
+.lib button:hover{border-color:var(--border-strong);background:var(--hover)}
+.lib button em{margin-left:auto;font-style:normal;font-size:10.5px;color:var(--text-3);padding-left:4px}
+.lib button.on{border-color:var(--accent);background:var(--accent-l)}
+.chk{display:flex;align-items:center;gap:10px;padding:7px 2px;cursor:pointer;font-size:13.5px}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.chk small{margin-left:auto}
+#stage{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0}
+#vp{position:relative;min-height:0;background:var(--vp);overflow:hidden}
+#vp canvas{display:block;position:absolute;inset:0;touch-action:none;outline:none}
+.ov{position:absolute;z-index:3}
+#hint{top:10px;left:10px;right:250px;pointer-events:none}
+#hint span{display:inline-block;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:9px;padding:6px 10px;font-size:12.5px;color:var(--text-2);max-width:100%}
+#tools{top:10px;right:10px;display:flex;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:4px;box-shadow:var(--shadow)}
+#tools .ib{width:34px;height:34px;border-color:transparent}
+#tools select{min-height:32px;font-size:12.5px}
+#coords{left:10px;bottom:10px;font:12px var(--font-mono);color:var(--text-2);background:var(--surface);border:1px solid var(--border);padding:4px 8px;border-radius:7px;pointer-events:none}
+#axes{right:10px;bottom:10px;font:11px var(--font-mono);color:var(--text-3);pointer-events:none;text-align:right}
+#term{background:#0F1117;color:#D7DCE4;font:12.5px/1.55 var(--font-mono);display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:210px;border-top:1px solid var(--border)}
+#term.min{height:auto;grid-template-rows:auto}
+#term.min #tlog,#term.min #tform{display:none}
+.th{display:flex;gap:12px;align-items:center;padding:5px 10px;color:#8C95A3;border-bottom:1px solid #22242E;font-size:12px}
+.th b{color:#D7DCE4;font-weight:500}
+.th button{margin-left:auto;background:none;border:1px solid #2E3140;color:#9AA3B0;border-radius:6px;padding:1px 8px;font-size:12px}
+#tlog{overflow:auto;padding:6px 10px;white-space:pre-wrap;word-break:break-word}
+#tlog .c{color:#93C5FD}#tlog .ok{color:#4ADE80}#tlog .wn{color:#FBBF24}#tlog .er{color:#F87171}#tlog .mu{color:#6B7584}
+#tform{display:flex;gap:8px;padding:6px 10px;border-top:1px solid #22242E;align-items:center}
+#tform span{color:#3B82F6;font-weight:500}
+#tin{flex:1;background:transparent;border:0;color:#fff;font:13.5px var(--font-mono);outline:none;min-height:28px}
+#tin::placeholder{color:#4b5260}
+.empty{padding:28px 8px;text-align:center;color:var(--text-3)}
+.empty b{display:block;color:var(--text-2);font-size:15px;margin-bottom:4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin:10px 0}
+.kv dt{color:var(--text-3)}
+.kv dd{font-family:var(--font-mono);font-size:12px;text-align:right}
+.ttl{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.ttl b{font-size:15px}
+.chip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--surface-2);color:var(--text-2);white-space:nowrap}
+.chip.pass{background:var(--success-l);color:var(--success)}
+.chip.warn{background:var(--warning-l);color:var(--warning)}
+.chip.fail{background:var(--danger-l);color:var(--danger)}
+.chip.man{background:var(--accent-l);color:var(--accent)}
+.rv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;text-align:left;background:var(--surface);width:100%;align-items:start}
+.rv:hover{border-color:var(--border-strong);background:var(--hover)}
+.rv b{font-size:13px;font-weight:600}
+.rv span{grid-column:1/-1;font-size:12px;color:var(--text-2)}
+.cl{display:block;width:100%;text-align:left;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);margin-bottom:5px;font-size:12.5px}
+.cl:hover,.cl.on{border-color:var(--accent);background:var(--accent-l)}
+.cl small{display:block}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kpi{border:1px solid var(--border);border-radius:10px;padding:9px 10px}
+.kpi small{display:block}
+.kpi b{font-size:19px;font-weight:700;letter-spacing:-.01em}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-weight:600;color:var(--text-2);font-size:11.5px;padding:6px 6px;border-bottom:1px solid var(--border);background:var(--surface-2)}
+td{padding:5px 6px;border-bottom:1px solid var(--border)}
+td.n{text-align:right;font-family:var(--font-mono);font-size:12px}
+.scroll{overflow-x:auto}
+textarea.in{width:100%;min-height:90px;font:12px var(--font-mono);resize:vertical}
+details{margin-top:8px}
+summary{cursor:pointer;font-size:13px;color:var(--text-2);padding:4px 0}
+.narrow{display:none}
+@media (max-width:1100px){
+ #app{grid-template-columns:minmax(0,1fr)}
+ aside{position:fixed;top:var(--hh,58px);bottom:0;width:min(350px,92vw);z-index:25;box-shadow:var(--shadow-lg);display:none}
+ #left{left:0}#right{right:0}
+ aside.open{display:block}
+ .narrow{display:grid}
+}
+@media (max-width:700px){
+ .brand small{display:none}
+ #hint{right:10px;top:58px}
+ #term{height:170px}
+ #tin,.in,select{font-size:16px}
+}
+#scope{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+#scope button,.chip-t{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:5px 11px;border-radius:99px;border:1px solid var(--border);background:var(--surface);font-size:12.5px;font-weight:500;color:var(--text-2)}
+#scope button.on,.chip-t.on{background:var(--accent-l);border-color:var(--accent);color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip-t small{color:inherit;opacity:.7}
+.mx{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 10px}
+.mx th,.mx td{padding:5px 4px;text-align:center;border:1px solid var(--border)}
+.mx th{font-size:11px}
+.mx td button{width:100%;border:0;background:none;font:600 12px var(--font-mono);min-height:30px;border-radius:5px;color:var(--text)}
+.mx td button.hot{background:var(--danger-l);color:var(--danger)}
+.mx td button.sel{outline:2px solid var(--accent)}
+.mx td.na{background:var(--surface-2);color:var(--text-3)}
+#vbar,#sheet{display:none}
+body.viewer{grid-template-rows:minmax(0,1fr)}
+body.viewer header,body.viewer aside,body.viewer #term,body.viewer #tools,body.viewer #hint,body.viewer #coords,body.viewer #axes{display:none!important}
+body.viewer #app{grid-template-columns:minmax(0,1fr)}
+body.viewer #stage{grid-template-rows:minmax(0,1fr)}
+body.viewer #vbar{display:flex;top:8px;left:8px;right:8px;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:5px;box-shadow:var(--shadow)}
+#vbar b{font-size:14px;margin-right:auto;padding-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vbar select{max-width:122px}
+@media (max-width:430px){#vbar b{display:none}#vbar select{margin-right:auto}}
+body.viewer #sheet{display:flex;flex-direction:column;left:0;right:0;bottom:0;height:46%;background:var(--surface);border:1px solid var(--border);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:var(--shadow-lg)}
+.sh-tabs{display:flex;border-bottom:1px solid var(--border);flex:none}
+.sh-tabs button{flex:1;border:0;background:none;min-height:46px;font-weight:600;font-size:13.5px;color:var(--text-2);border-bottom:2px solid transparent}
+.sh-tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.sh-tabs #shMin{flex:0 0 48px;font-size:16px}
+.sh-body{overflow:auto;padding:4px 14px 18px;-webkit-overflow-scrolling:touch}
+.sh-body>section{display:none}.sh-body>section.on{display:block}
+#sheet.min .sh-body{display:none}
+body.viewer #sheet.min{height:auto}
+@media (min-width:800px){body.viewer #sheet{left:auto;right:12px;bottom:12px;width:400px;border-radius:16px;border-bottom:1px solid var(--border);height:auto;max-height:72%}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M4 12h16"/></svg></div>
+    <div><b>Services Studio</b><small>Building massing and MEP coordination</small></div>
+  </div>
+  <div class="hg">
+    <button class="ib narrow" id="bLeft" title="Building, library and layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="seg" id="viewSeg"><button data-v="3d" class="on">3D</button><button data-v="plan">Plan</button></div>
+    <select id="lvlSel" title="Active level (PageUp / PageDown)" aria-label="Active level"></select>
+    <select id="modeSel" title="Level display" aria-label="Level display"><option value="all">All levels</option><option value="below">Section at level</option><option value="only">This level only</option></select>
+    <button class="ib" id="bUndo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button class="ib" id="bRedo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+    <button class="ib" id="bViewer" title="Phone viewer (read-only, touch friendly)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></button>
+    <button class="ib" id="bTheme" title="Light or dark"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <button class="ib narrow" id="bRight" title="Properties, review and schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+  </div>
+</header>
+
+<div id="app">
+  <aside id="left">
+    <nav class="tabs" data-for="L"><button data-tab="build" class="on">Building</button><button data-tab="lib">Library</button><button data-tab="layers">Layers</button></nav>
+    <section class="pane on" id="L-build">
+      <div id="bform"></div>
+      <div class="pend" id="pend">Massing inputs changed. Generate the building to apply them.</div>
+      <h4>Generate</h4>
+      <button class="btn p w" id="gAll">Generate building and all services</button>
+      <div class="g2" style="margin-top:6px">
+        <button class="btn" data-gen="arch">Architecture + structure</button>
+        <button class="btn" data-gen="services">All services</button>
+        <button class="btn" data-gen="fire"><i style="background:#ef4444"></i>Fire</button>
+        <button class="btn" data-gen="hyd"><i style="background:#3b82f6"></i>Hydraulic</button>
+        <button class="btn" data-gen="mech"><i style="background:#22c55e"></i>Mechanical</button>
+        <button class="btn" data-gen="elec"><i style="background:#f59e0b"></i>Electrical</button>
+      </div>
+      <p class="note">Regenerating a discipline replaces its auto-generated elements. Anything you have placed or edited is kept. Regenerating architecture rebuilds the whole model (Undo restores it).</p>
+      <h4>Project</h4>
+      <div class="g2">
+        <button class="btn" id="bExport">Copy model JSON</button>
+        <label class="btn" for="fImport">Open JSON file</label>
+      </div>
+      <input type="file" id="fImport" accept=".json,application/json" hidden>
+      <details><summary>Paste model JSON</summary><textarea class="in" id="tImport" placeholder='{"P":{...},"M":{"els":[...]}}'></textarea><button class="btn w" id="bImport" style="margin-top:6px">Load pasted model</button></details>
+      <button class="btn d w" id="bReset" style="margin-top:8px">Reset to the default building</button>
+    </section>
+    <section class="pane" id="L-lib">
+      <p class="note" style="margin-top:0">Pick a type, then click in the model on the active level. Runs (pipes, ducts, trays, walls) are drawn point to point. Risers span from the active level to the roof.</p>
+      <div id="libList"></div>
+    </section>
+    <section class="pane" id="L-layers">
+      <h4>Disciplines</h4>
+      <div id="layerList"></div>
+      <h4>Display</h4>
+      <label class="chk"><input type="checkbox" id="cXray"> X-ray architecture and structure</label>
+      <label class="chk"><input type="checkbox" id="cGrid" checked> Grid lines and level tags</label>
+      <h4>Keys</h4>
+      <div class="kv" style="grid-template-columns:auto 1fr">
+        <dt>Esc</dt><dd style="text-align:left;font-family:inherit">Finish tool, clear selection</dd>
+        <dt>Del</dt><dd style="text-align:left;font-family:inherit">Delete selection</dd>
+        <dt>Arrows</dt><dd style="text-align:left;font-family:inherit">Nudge by snap (Shift ×10)</dd>
+        <dt>R</dt><dd style="text-align:left;font-family:inherit">Rotate 90°</dd>
+        <dt>Ctrl+D</dt><dd style="text-align:left;font-family:inherit">Duplicate</dd>
+        <dt>F</dt><dd style="text-align:left;font-family:inherit">Zoom to selection</dd>
+        <dt>PgUp/PgDn</dt><dd style="text-align:left;font-family:inherit">Change level</dd>
+        <dt>/</dt><dd style="text-align:left;font-family:inherit">Focus terminal</dd>
+      </div>
+    </section>
+  </aside>
+
+  <main id="stage">
+    <div id="vp">
+      <div class="ov" id="hint"><span>Loading the 3D engine…</span></div>
+      <div class="ov" id="tools">
+        <button class="ib on" id="bSel" title="Select and move (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 4 7 16 2-7 7-2z"/></svg></button>
+        <select id="snapSel" title="Snap increment" aria-label="Snap increment"><option value="0">No snap</option><option value="0.05">50 mm</option><option value="0.1" selected>100 mm</option><option value="0.25">250 mm</option><option value="0.5">500 mm</option><option value="1">1 m</option></select>
+        <button class="ib on" id="bOrtho" title="Orthogonal drawing (hold Shift to override)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19V5M5 19h14"/></svg></button>
+        <button class="ib" id="bFit" title="Fit building"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+      <div class="ov" id="coords">x — · y —</div>
+      <div class="ov" id="axes">+X east · +Y north</div>
+      <div class="ov" id="vbar">
+        <button class="ib" id="vExit" title="Back to the studio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <b>Viewer</b>
+        <select id="vLvl" aria-label="Active level"></select>
+        <div class="seg" id="vView"><button data-v="3d" class="on">3D</button><button data-v="plan">Plan</button></div>
+        <button class="ib" id="vFit" title="Fit building"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+      <div class="ov" id="sheet">
+        <div class="sh-tabs"><button data-st="serv" class="on">Services</button><button data-st="clash">Clashes</button><button data-st="info">Info</button><button id="shMin" title="Collapse or expand" aria-label="Collapse or expand">▾</button></div>
+        <div class="sh-body"><section id="st-serv" class="on"></section><section id="st-clash"></section><section id="st-info"></section></div>
+      </div>
+    </div>
+    <section id="term">
+      <div class="th"><b>Terminal</b><span>type <b>help</b> for commands</span><button id="bTerm" title="Collapse terminal">hide</button></div>
+      <div id="tlog" aria-live="polite"></div>
+      <form id="tform"><span>›</span><input id="tin" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="gen all · add sprHead 4 6 · sel type light · move 0 0.6 · clash · check"></form>
+    </section>
+  </main>
+
+  <aside id="right">
+    <nav class="tabs" data-for="R"><button data-tab="props" class="on">Properties</button><button data-tab="review">Review</button><button data-tab="sched">Schedule</button></nav>
+    <section class="pane on" id="R-props"></section>
+    <section class="pane" id="R-review">
+      <h4>Design criteria</h4>
+      <div class="fg" id="rform"></div>
+      <p class="note">These are your design inputs, not code values. Set them to the standard, hazard class and project brief you are designing to. Coverage checks use straight-line plan distance, so hose reels ignore the travel path.</p>
+      <div class="g2" style="margin-top:10px"><button class="btn p" id="bReview">Run design review</button><button class="btn" id="bMarks">Clear markers</button></div>
+      <div id="revOut" style="margin-top:12px"></div>
+      <div id="clashSlot"><div id="clashBox">
+      <h4>Clash detection</h4>
+      <div id="scope" role="group" aria-label="Clash test scope"></div>
+      <label class="chk"><input type="checkbox" id="cStruct" checked> Against structure, stairs and lifts</label>
+      <label class="chk"><input type="checkbox" id="cOther" checked> Against the other services</label>
+      <label class="chk"><input type="checkbox" id="cSame"> Within the same service</label>
+      <label class="chk"><input type="checkbox" id="cPen"> Slab and wall penetrations</label>
+      <label class="chk"><input type="checkbox" id="cIso"> Show only what is being tested</label>
+      <button class="btn p w" id="bClash">Run clash detection</button>
+      <div id="clashOut" style="margin-top:10px"></div>
+      </div></div>
+    </section>
+    <section class="pane" id="R-sched"></section>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rd=(v,n=3)=>Math.round(v*10**n)/10**n;
+const f2=(v,n=2)=>Number(v).toFixed(n);
+const V3=THREE.Vector3;
+const KEY='bss-studio:v1';
+
+/* ---------------- Disciplines and element types ---------------- */
+const DISC={arch:{n:'Architecture',c:'#94a3b8'},struct:{n:'Structure',c:'#a8a29e'},ceil:{n:'Ceilings',c:'#cbd5e1'},fire:{n:'Fire',c:'#ef4444'},hyd:{n:'Hydraulic',c:'#3b82f6'},mech:{n:'Mechanical',c:'#22c55e'},elec:{n:'Electrical',c:'#f59e0b'}};
+const ARCH=new Set(['arch','struct','ceil']);
+const T={};
+const O=(key,disc,label,shape,w,d,hgt,color,hz,x={})=>T[key]={key,disc,label,kind:'obj',shape,w,d,hgt,color,hz,...x};
+const Rn=(key,disc,label,prof,w,hgt,color,hz,x={})=>T[key]={key,disc,label,kind:'run',prof,w,hgt,color,hz,...x};
+
+let P,G,R,M,LV=[],FP=null,CORE=null,GX=[],GY=[];
+const fl=l=>LV[l]?.f??4;
+const bb=l=>fl(l)-G.slab-G.beam;
+const Z={spr:l=>bb(l)-.1,tray:l=>bb(l)-.28,duct:l=>bb(l)-.55,br:l=>bb(l)-.525,hyd:l=>bb(l)-.35,beam:l=>fl(l)-G.slab-G.beam/2};
+const f0=()=>0, cdev=d=>()=>G.ceil-d;
+
+O('slab','arch','Floor slab','box',8,8,.25,'#cbd5e1',()=>-G.slab,{edges:1,host:1});
+Rn('corewall','arch','Core wall','wall',.2,3.5,'#d4d4d8',f0,{edges:1,host:1,soffit:1});
+Rn('wall','arch','Partition wall','wall',.12,3.5,'#e7e5e4',f0,{edges:1,host:1,soffit:1});
+Rn('cw','arch','Curtain wall','cw',.1,4,'#7dd3fc',()=>-G.slab,{op:.25,host:1,full:1});
+Rn('parapet','arch','Roof parapet','wall',.2,1.1,'#cbd5e1',f0,{edges:1,host:1});
+O('stair','arch','Stair','stair',2.8,6,4,'#a1a1aa',f0,{full:1});
+O('lift','arch','Lift shaft','box',2.2,2.4,4,'#a78bfa',f0,{op:.35,full:1,edges:1});
+O('overrun','arch','Plant room / lift overrun','box',8,6,3.5,'#cbd5e1',f0,{edges:1,host:1});
+O('ceiling','ceil','Ceiling','box',8,8,.02,'#e2e8f0',()=>G.ceil,{op:.5,noclash:1});
+O('column','struct','Column','box',.5,.5,3.5,'#9ca3af',f0,{edges:1,soffit:1});
+Rn('beam','struct','Band beam','rect',1.2,.45,'#a8a29e',l=>Z.beam(l),{edges:1,beamDepth:1});
+
+O('sprHead','fire','Sprinkler head','cyl',.12,.12,.1,'#ef4444',cdev(.05));
+O('detector','fire','Smoke detector','cyl',.14,.14,.05,'#fda4af',cdev(.05));
+Rn('sprMain','fire','Sprinkler main','round',.1,.1,'#dc2626',l=>Z.spr(l));
+Rn('sprBr','fire','Sprinkler branch line','round',.05,.05,'#f87171',l=>Z.spr(l));
+Rn('sprRiser','fire','Sprinkler riser','round',.15,.15,'#b91c1c',f0,{vert:1});
+Rn('hydRiser','fire','Fire hydrant riser','round',.15,.15,'#991b1b',f0,{vert:1});
+O('hydValve','fire','Hydrant landing valve','box',.3,.3,.4,'#b91c1c',()=>.8);
+O('hoseReel','fire','Fire hose reel','box',.8,.3,.8,'#ef4444',()=>.9);
+O('valveSet','fire','Sprinkler valve set','box',1.6,.6,1.8,'#dc2626',f0);
+O('booster','fire','Fire brigade booster','box',2,.5,1.2,'#b91c1c',f0);
+O('firePump','fire','Fire pump set','box',2,1.2,1.2,'#991b1b',f0);
+O('fip','fire','Fire indicator panel','box',.8,.2,1,'#f87171',()=>1);
+O('fireTank','fire','Fire water storage tank','box',4,2.5,2.4,'#fca5a5',f0);
+Rn('firePipe','fire','Fire service pipe','round',.15,.15,'#7f1d1d',()=>.35);
+Rn('hrRiser','fire','Hose reel riser','round',.04,.04,'#e11d48',f0,{vert:1});
+O('extinguisher','fire','Portable fire extinguisher','box',.2,.2,.6,'#e11d48',()=>.1);
+O('sounder','fire','Alarm sounder strobe','cyl',.12,.12,.06,'#fb923c',cdev(.05));
+O('mcp','fire','Manual call point','box',.1,.05,.1,'#be123c',()=>1.1);
+
+Rn('cwPipe','hyd','Cold water pipe','round',.05,.05,'#3b82f6',l=>Z.hyd(l));
+Rn('hwPipe','hyd','Hot water pipe','round',.04,.04,'#db2777',l=>Z.hyd(l)-.12);
+Rn('sanPipe','hyd','Sanitary drain','round',.1,.1,'#92400e',l=>Z.hyd(l)-.25);
+Rn('cwRiser','hyd','Cold water riser','round',.08,.08,'#2563eb',f0,{vert:1});
+Rn('hwRiser','hyd','Hot water riser','round',.065,.065,'#be185d',f0,{vert:1});
+Rn('sanStack','hyd','Sanitary stack','round',.15,.15,'#78350f',f0,{vert:1});
+Rn('downpipe','hyd','Rainwater downpipe','round',.1,.1,'#06b6d4',f0,{vert:1});
+Rn('wastePipe','hyd','Fixture waste pipe','round',.05,.05,'#b45309',l=>Z.hyd(l)-.25);
+Rn('rwPipe','hyd','Roof drainage pipe','round',.1,.1,'#0891b2',()=>.15);
+Rn('swPipe','hyd','Stormwater drain','round',.15,.15,'#0e7490',()=>-.6);
+O('roofOutlet','hyd','Roof outlet','cyl',.3,.3,.08,'#155e75',f0);
+O('pit','hyd','Drainage pit','box',.9,.9,1,'#64748b',()=>-1);
+O('meter','hyd','Water meter assembly','box',1.2,.4,.6,'#1d4ed8',f0);
+O('wc','hyd','WC pan','box',.38,.7,.4,'#e2e8f0',f0);
+O('basin','hyd','Basin','box',.5,.4,.18,'#e2e8f0',()=>.8);
+O('tank','hyd','Water storage tank','box',3,3,2.2,'#60a5fa',f0);
+O('hwu','hyd','Hot water heat pump','box',1.8,.9,1.6,'#f472b6',f0);
+O('waterPump','hyd','Potable water pump set','box',1.5,1,1,'#2563eb',f0);
+
+Rn('ductSA','mech','Supply air duct','rect',.8,.3,'#22c55e',l=>Z.duct(l));
+Rn('ductBr','mech','Supply branch duct','rect',.3,.25,'#4ade80',l=>Z.br(l));
+Rn('ductRA','mech','Return air duct','rect',.6,.3,'#a3e635',l=>Z.duct(l));
+Rn('ductEA','mech','Exhaust air duct','rect',.3,.2,'#a855f7',l=>Z.br(l));
+Rn('riserSA','mech','Supply air riser','rect',1,.6,'#16a34a',f0,{vert:1,top:1.2});
+Rn('riserRA','mech','Return air riser','rect',1,.6,'#65a30d',f0,{vert:1,top:1.6});
+Rn('chwPipe','mech','Chilled water pipe','round',.15,.15,'#14b8a6',l=>Z.duct(l));
+O('diffuser','mech','Supply diffuser','box',.6,.6,.22,'#86efac',cdev(.02),{flow:1});
+O('grille','mech','Return air grille','box',.6,.6,.06,'#bef264',cdev(.02));
+O('fcu','mech','Fan coil unit','box',1.2,.6,.3,'#15803d',l=>Z.duct(l)-.15);
+O('ahu','mech','Air handling unit','box',4,2,2,'#15803d',f0);
+O('chiller','mech','Air-cooled chiller','box',3.5,1.6,2.2,'#0f766e',f0);
+Rn('riserEA','mech','Toilet exhaust riser','rect',.4,.3,'#9333ea',f0,{vert:1});
+O('exGrille','mech','Toilet exhaust grille','box',.6,.6,.06,'#d8b4fe',cdev(.02));
+O('exFan','mech','Toilet exhaust fan','box',.9,.9,.7,'#7e22ce',f0);
+O('spFan','mech','Stair pressurisation fan','box',1.4,1,1,'#6d28d9',f0);
+Rn('ductSP','mech','Stair pressurisation duct','rect',.6,.6,'#8b5cf6',f0);
+O('hhwPlant','mech','Heating hot water heat pump','box',3,1.4,1.8,'#ea580c',f0);
+Rn('hhwPipe','mech','Heating hot water pipe','round',.1,.1,'#f97316',()=>.15);
+
+Rn('tray','elec','Cable tray','tray',.3,.1,'#f59e0b',l=>Z.tray(l));
+Rn('trayRiser','elec','Cable tray riser','tray',.4,.1,'#d97706',f0,{vert:1});
+O('light','elec','LED linear light','box',1.2,.3,.08,'#fde68a',cdev(.02),{glow:1,load:1});
+O('exitSign','elec','Exit sign','box',.35,.06,.2,'#10b981',()=>2.3,{glow:1});
+O('db','elec','Distribution board','box',.8,.25,1.2,'#b45309',()=>.6);
+O('msb','elec','Main switchboard','box',4,.8,2.2,'#92400e',f0);
+O('gen','elec','Standby generator','box',4.5,1.6,2.2,'#78350f',f0);
+O('emLight','elec','Emergency light','cyl',.2,.2,.05,'#a3e635',cdev(.03),{glow:1});
+O('floorBox','elec','Floor power and data box','box',.3,.3,.08,'#ca8a04',()=>-.06);
+Rn('commsRiser','elec','Communications tray riser','tray',.3,.1,'#0284c7',f0,{vert:1});
+O('fdRack','elec','Floor distributor rack','box',.6,.6,2,'#0369a1',f0);
+O('sub','elec','Padmount substation','box',3,2.4,2.2,'#57534e',f0);
+Rn('conduit','elec','Consumer mains conduit','round',.12,.12,'#a16207',()=>-.2);
+O('mssb','elec','Mechanical services switchboard','box',2.4,.6,2,'#b45309',f0);
+O('pvArray','elec','Solar PV array','box',6,3,.12,'#1e3a8a',()=>.5);
+O('inverter','elec','PV inverter','box',.8,.3,1,'#1e40af',()=>.3);
+Rn('airTerm','elec','Lightning air terminal','round',.05,.05,'#525252',()=>3.5,{vert:1});
+
+const CEIL=new Set(['sprHead','detector','sounder','diffuser','grille','exGrille','light','emLight']);
+const isWallT=t=>t.prof==='wall'||t.prof==='cw';
+
+/* ---------------- State ---------------- */
+const DEF_P={shape:'rect',W:42,D:24,N:8,f2fG:4.5,f2f:4.2,slab:.25,beam:.45,gx:8.4,gy:8,coreW:14,coreD:8,coreX:0,coreY:0,plant:true,ceil:2.7,sprS:3.4,detS:7,ltS:2.7,ltW:28,difS:3.6,difQ:60};
+const SHAPE_DEF={rect:{W:42,D:24,coreX:0,coreY:0},L:{W:48,D:36,coreX:0,coreY:9},court:{W:54,D:42,coreX:0,coreY:-14.7}};
+const RULES=['ceil','sprS','detS','ltS','ltW','difS','difQ','plant'];
+const MASS=['shape','W','D','N','f2fG','f2f','slab','beam','gx','gy','coreW','coreD','coreX','coreY'];
+const DEF_R={sprR:2.9,sprA:12,sprMin:1.8,detR:7.2,hrR:40,lpd:4.5,sa:4,conn:.3,fall:1.65,extR:15,alR:10,emR:6};
+P={...DEF_P};G={...DEF_P};R={...DEF_R};M={els:[],nextId:1};
+const S={lvl:3,mode:'below',view:'3d',sel:[],tool:'select',ttype:null,snap:.1,ortho:true,xray:false,
+ vis:{arch:1,struct:1,ceil:0,fire:1,hyd:1,mech:1,elec:1},grid:true,draw:null,clip:[-1e9,1e9],dm:'move',clashes:[],review:[],
+ cs:{scope:'all',struct:true,other:true,same:false,pen:false,iso:false},cfil:null,iso:'all',viewer:false};
+const byId=new Map(), objs=new Map();
+const idx=()=>{byId.clear();for(const e of M.els)byId.set(e.id,e);};
+
+/* ---------------- Footprint and geometry helpers ---------------- */
+function foot(g){const W=g.W,D=g.D,w=W/2,d=D/2;
+ if(g.shape==='L')return{rects:[[-w,0,w,d],[-w,-d,-w+.4*W,0]],loops:[[[-w,-d],[-w+.4*W,-d],[-w+.4*W,0],[w,0],[w,d],[-w,d]]]};
+ if(g.shape==='court'){const hx=.2*W,hy=.2*D;return{rects:[[-w,-d,w,-hy],[-w,hy,w,d],[-w,-hy,-hx,hy],[hx,-hy,w,hy]],loops:[[[-w,-d],[w,-d],[w,d],[-w,d]],[[-hx,-hy],[-hx,hy],[hx,hy],[hx,-hy]]]};}
+ return{rects:[[-w,-d,w,d]],loops:[[[-w,-d],[w,-d],[w,d],[-w,d]]]};}
+function gridLines(a0,a1,t){const n=Math.max(1,Math.round((a1-a0)/t)),s=(a1-a0)/n;return Array.from({length:n+1},(_,k)=>rd(a0+k*s));}
+function derive(){LV=[];let e=0;for(let i=0;i<=G.N;i++){const f=i===G.N?4:(i===0?G.f2fG:G.f2f);LV.push({i,name:i===0?'GF':i===G.N?'RF':'L'+String(i).padStart(2,'0'),e:rd(e),f});if(i<G.N)e+=f;}
+ FP=foot(G);const cw=G.coreW,cd=G.coreD;CORE={x0:G.coreX-cw/2,y0:G.coreY-cd/2,x1:G.coreX+cw/2,y1:G.coreY+cd/2,cw,cd};CORE.sy=CORE.y0+1.8;CORE.X=t=>rd(CORE.x0+cw*t/14);
+ GX=gridLines(-G.W/2,G.W/2,G.gx);GY=gridLines(-G.D/2,G.D/2,G.gy);if(S.lvl>G.N)S.lvl=G.N;}
+const inR=(x,y,r)=>x>=r[0]-1e-6&&x<=r[2]+1e-6&&y>=r[1]-1e-6&&y<=r[3]+1e-6;
+const inside=(x,y)=>FP.rects.some(r=>inR(x,y,r));
+function inFoot(x,y,m=0){if(!inside(x,y))return false;if(!m)return true;return[[m,0],[-m,0],[0,m],[0,-m],[m,m],[m,-m],[-m,m],[-m,-m]].every(([a,b])=>inside(x+a,y+b));}
+const inCore=(x,y,m=0)=>{const c=CORE;return x>c.x0-m&&x<c.x1+m&&y>c.y0-m&&y<c.y1+m;};
+const nla=()=>FP.rects.reduce((s,r)=>s+(r[2]-r[0])*(r[3]-r[1]),0)-CORE.cw*CORE.cd;
+const gfa=()=>FP.rects.reduce((s,r)=>s+(r[2]-r[0])*(r[3]-r[1]),0);
+function spread(a0,a1,s){const n=Math.max(1,Math.ceil((a1-a0)/s-1e-9)),st=(a1-a0)/n;return Array.from({length:n},(_,k)=>rd(a0+st*(k+.5)));}
+const avoid=(vals,lines,c)=>vals.map(v=>{const g=lines.find(g=>Math.abs(g-v)<c);return g===undefined?v:rd(g+(v>=g?c:-c));});
+function clearLine(v,lines,c){for(let k=0;k<12;k++){const g=lines.find(g=>Math.abs(g-v)<c);if(g===undefined)return rd(v,2);v=g+(v>=g?c+.05:-c-.05);}return rd(v,2);}
+function devGrid(s,c,m=.3,cm=.5){const xs=avoid(spread(-G.W/2,G.W/2,s),GX,c),ys=spread(-G.D/2,G.D/2,s),out=[];for(const x of xs)for(const y of ys)if(inFoot(x,y,m)&&!inCore(x,y,cm))out.push([x,y]);return out;}
+function segs(fixed,alongX,m){const lim=alongX?G.W/2:G.D/2,st=.25,out=[];let s=null,last=null;
+ for(let v=-lim;v<=lim+1e-6;v+=st){const x=alongX?v:fixed,y=alongX?fixed:v,ok=inFoot(x,y,m)&&!inCore(x,y,.3);
+  if(ok){if(s===null)s=v;last=v;}else if(s!==null){if(last-s>1)out.push([rd(s,2),rd(last,2)]);s=null;}}
+ if(s!==null&&last-s>1)out.push([rd(s,2),rd(last,2)]);return out;}
+function clearY(x,ya,yb){const n=Math.max(1,Math.ceil(Math.abs(yb-ya)/.25));for(let i=0;i<=n;i++){const y=ya+(yb-ya)*i/n;if(!inFoot(x,y,.2)||inCore(x,y,.2))return false;}return true;}
+const prect=(x,y,e)=>{const a=(e.rot||0)*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a)),hx=c*e.w/2+s*e.d/2,hy=s*e.w/2+c*e.d/2;return[x-hx,y-hy,x+hx,y+hy];};
+const rov=(a,b,c=0)=>a[0]<b[2]+c&&a[2]>b[0]-c&&a[1]<b[3]+c&&a[3]>b[1]-c;
+const isVert=e=>T[e.t].kind==='run'&&Math.hypot(e.x2-e.x,e.y2-e.y)<.01&&Math.abs(e.h2-e.h)>.5;
+const runLen=e=>Math.hypot(e.x2-e.x,e.y2-e.y,(isWallT(T[e.t])?0:e.h2-e.h));
+function lvAt(z){let r=0;for(const L of LV)if(L.e-G.slab-1e-6<=z)r=L.i;return r;}
+function defH(t,l){return t.full?fl(l):t.soffit?fl(l)-G.slab:t.beamDepth?G.beam:t.hgt;}
+
+function mk(k,l,o={}){const t=T[k],e={id:M.nextId++,t:k,lvl:l,auto:true};
+ if(t.kind==='obj')Object.assign(e,{x:0,y:0,h:t.hz(l),w:t.w,d:t.d,hgt:defH(t,l),rot:0});
+ else Object.assign(e,{x:0,y:0,x2:1,y2:0,h:t.hz(l),h2:t.hz(l),w:t.w,hgt:t.prof==='round'?t.w:defH(t,l)});
+ if(t.load)e.load=G.ltW;if(t.flow)e.q=G.difQ;
+ Object.assign(e,o);if(t.prof==='round')e.hgt=e.w;
+ for(const q of['x','y','x2','y2','h','h2','w','d','hgt'])if(e[q]!==undefined)e[q]=rd(e[q]);return e;}
+const add=e=>{M.els.push(e);return e;};
+function aabb(e){const t=T[e.t],E=LV[e.lvl]?.e??0;
+ if(t.kind==='obj'){const r=prect(e.x,e.y,e);return[r[0],r[1],E+e.h,r[2],r[3],E+e.h+e.hgt];}
+ const dx=e.x2-e.x,dy=e.y2-e.y,L=Math.hypot(dx,dy),w=e.w,hh=t.prof==='round'?e.w:e.hgt;
+ if(isWallT(t)){const ux=L?dx/L:1,uy=L?dy/L:0,ex=Math.abs(uy)*w/2,ey=Math.abs(ux)*w/2;return[Math.min(e.x,e.x2)-ex,Math.min(e.y,e.y2)-ey,E+e.h,Math.max(e.x,e.x2)+ex,Math.max(e.y,e.y2)+ey,E+e.h+e.hgt];}
+ if(L<.01)return[e.x-w/2,e.y-hh/2,E+Math.min(e.h,e.h2),e.x+w/2,e.y+hh/2,E+Math.max(e.h,e.h2)];
+ const ux=dx/L,uy=dy/L,ex=Math.abs(uy)*w/2,ey=Math.abs(ux)*w/2;
+ return[Math.min(e.x,e.x2)-ex,Math.min(e.y,e.y2)-ey,E+Math.min(e.h,e.h2)-hh/2,Math.max(e.x,e.x2)+ex,Math.max(e.y,e.y2)+ey,E+Math.max(e.h,e.h2)+hh/2];}
+
+/* ---------------- Auto generation ---------------- */
+function clearDisc(d){M.els=M.els.filter(e=>!(e.auto&&T[e.t].disc===d));}
+function fixedRects(l){return M.els.filter(e=>e.lvl===l&&(e.t==='column'||CEIL.has(e.t))).map(e=>prect(e.x,e.y,e));}
+function nudge(list,fixed){const OFF=[[0,0],[0,.6],[0,-.6],[0,1],[0,-1],[.6,0],[-.6,0],[.6,.6],[-.6,.6],[.6,-.6],[-.6,-.6],[1.2,0],[-1.2,0]];
+ for(const e of list){for(const[dx,dy]of OFF){const x=e.x+dx,y=e.y+dy;if(!inFoot(x,y,.3)||inCore(x,y,.4))continue;if(fixed.some(f=>rov(prect(x,y,e),f,.15)))continue;e.x=rd(x,2);e.y=rd(y,2);break;}fixed.push(prect(e.x,e.y,e));}}
+function place(l,w,d,px,py){const obs=[],E=LV[l].e;
+ for(const e of M.els){if(e.lvl!==l)continue;const t=T[e.t];if(t.noclash||e.t==='slab'||e.t==='cw'||e.t==='parapet')continue;const b=aabb(e);if(b[2]-E>2.3)continue;obs.push(b);}
+ const c=CORE;obs.push([c.x0-1,c.y0-1,0,c.x1+1,c.y1+1,0]);let best=null,bd=1e18;
+ for(let x=-G.W/2+w/2+1;x<=G.W/2-w/2-1;x+=.5)for(let y=-G.D/2+d/2+1;y<=G.D/2-d/2-1;y+=.5){
+  const r=[x-w/2-.6,y-d/2-.6,x+w/2+.6,y+d/2+.6];
+  if(![[r[0],r[1]],[r[2],r[1]],[r[0],r[3]],[r[2],r[3]],[x,y],[x,r[1]],[x,r[3]],[r[0],y],[r[2],y]].every(([a,b])=>inside(a,b)))continue;
+  if(obs.some(o=>r[0]<o[3]&&r[2]>o[0]&&r[1]<o[4]&&r[3]>o[1]))continue;
+  const dd=(x-px)**2+(y-py)**2;if(dd<bd){bd=dd;best={x:rd(x,2),y:rd(y,2)};}}
+ return best||{x:px,y:py};}
+function clearX(y,xa,xb){const n=Math.max(1,Math.ceil(Math.abs(xb-xa)/.25));for(let i=0;i<=n;i++){const x=xa+(xb-xa)*i/n;if(!inFoot(x,y,.2)||inCore(x,y,.2))return false;}return true;}
+function sideFeed(l,o,devs){const runs=M.els.filter(e=>e.lvl===l&&(e.t===o.main||e.t===o.br)&&Math.abs(e.x-e.x2)<.01&&Math.abs(e.y-e.y2)>.5),left=[];
+ for(const d of devs){let best=null,bd=1e9;for(const r of runs){const y0=Math.min(r.y,r.y2),y1=Math.max(r.y,r.y2);if(d.y<y0-.01||d.y>y1+.01)continue;const dd=Math.abs(d.x-r.x);if(dd<bd&&dd>.05&&clearX(d.y,r.x,d.x)){bd=dd;best=r;}}
+  if(best)add(mk(o.br,l,{x:best.x,y:d.y,x2:d.x,y2:d.y,h:o.hb,h2:o.hb}));else left.push(d);}return left;}
+/* Add devices where floor is still beyond the coverage radius (uses the Review criteria). */
+function fillGaps(l,list,k,r,fixed){const pts=samples();let gap=gaps(pts,list,r);
+ for(let i=0;i<60&&gap.length;i++){const[x,y]=gap[0],e=mk(k,l,{x:rd(x,2),y:rd(y,2)});nudge([e],fixed);list.push(e);gap=gaps(gap,[e],r);}}
+function assign(l,o,sp,devs){const cols=new Map(),left=[];
+ for(const d of devs){const k=d.x.toFixed(2);if(!cols.has(k))cols.set(k,[]);cols.get(k).push(d);}
+ for(const[k,ds]of cols){const x=+k,grp=new Map();
+  for(const d of ds){let best=null,bd=1e9;
+   for(const s of sp){if(!s.segs.some(([a,b])=>x>=a-.01&&x<=b+.01))continue;const dd=Math.abs(d.y-s.y);if(dd<bd&&clearY(x,s.y,d.y)){bd=dd;best=s;}}
+   if(!best){left.push(d);continue;}
+   const key=best.y+'|'+Math.sign(d.y-best.y),g=grp.get(key)||{s:best,ext:best.y};
+   if(Math.abs(d.y-best.y)>Math.abs(g.ext-best.y))g.ext=d.y;grp.set(key,g);}
+  for(const g of grp.values())if(Math.abs(g.ext-g.s.y)>.05)add(mk(o.br,l,{x,y:g.s.y,x2:x,y2:g.ext,h:o.hb,h2:o.hb}));}
+ return left;}
+/* Ring main either side of the core, cross-connected, with branches to each device column. */
+function net(l,o){const sp=[];
+ const mkSp=y=>{y=clearLine(y,GY,o.clr);const s={y,segs:segs(y,true,1)};if(!s.segs.length)return null;for(const[a,b]of s.segs)add(mk(o.main,l,{x:a,y,x2:b,y2:y,h:o.hm,h2:o.hm}));return s;};
+ for(const dir of[-1,1]){const base=dir<0?CORE.y0:CORE.y1;for(const k of[1,.66,.4]){const y=clearLine(base+dir*o.off*k,GY,o.clr);if(!segs(y,true,1).length||inCore(0,y,.3)&&inCore(CORE.x0+.1,y,.3))continue;const s=mkSp(y);if(s){sp.push(s);break;}}}
+ const link=(sa,sb)=>{const c=[CORE.x0-o.off,CORE.x1+o.off,...sb.segs.flatMap(([a,b])=>[a+.6,b-.6])],used=[];let n=0;
+  for(const x0 of c){const x=clearLine(x0,GX,o.clr);if(used.some(u=>Math.abs(u-x)<3))continue;
+   if(!sa.segs.some(([a,b])=>x>=a&&x<=b)||!sb.segs.some(([a,b])=>x>=a&&x<=b)||!clearY(x,sa.y,sb.y))continue;
+   add(mk(o.main,l,{x,y:sa.y,x2:x,y2:sb.y,h:o.hm,h2:o.hm}));used.push(x);if(++n>=2)break;}return n;};
+ if(sp.length===2)link(sp[0],sp[1]);
+ if(o.riser){const[rx,ry]=o.riser,c=sp.filter(s=>s.segs.some(([a,b])=>rx>=a-.5&&rx<=b+.5)).sort((a,b)=>(a.y<CORE.y0?0:1)-(b.y<CORE.y0?0:1)||Math.abs(a.y-ry)-Math.abs(b.y-ry))[0];
+ if(c)add(mk(o.main,l,{x:rx,y:ry,x2:rx,y2:c.y,h:o.hm,h2:o.hm}));}
+ if(!o.devs)return;let todo=o.devs.slice();
+ for(let pass=0;pass<3&&todo.length;pass++){const left=assign(l,o,sp,todo);todo=left;if(!left.length||pass===2)break;
+  const ys=left.map(d=>d.y).sort((a,b)=>a-b),s=mkSp(ys[ys.length>>1]);if(!s)break;
+  for(const old of sp)if(link(old,s))break;sp.push(s);todo=left;}
+ if(todo.length){const rest=assign(l,o,sp,todo);if(rest.length)sideFeed(l,o,rest);}}
+
+function genArch(){M={els:[],nextId:1};const N=G.N,c=CORE,X=c.X;
+ for(let l=0;l<=N;l++){const f=fl(l);
+  for(const r of FP.rects)add(mk('slab',l,{x:(r[0]+r[2])/2,y:(r[1]+r[3])/2,w:r[2]-r[0],d:r[3]-r[1]}));
+  if(l===N){for(const lp of FP.loops)lp.forEach((p,i)=>{const q=lp[(i+1)%lp.length];add(mk('parapet',l,{x:p[0],y:p[1],x2:q[0],y2:q[1]}));});
+   add(mk('overrun',l,{x:G.coreX,y:G.coreY,w:c.cw,d:c.cd,hgt:3.5}));continue;}
+  for(const lp of FP.loops)lp.forEach((p,i)=>{const q=lp[(i+1)%lp.length];add(mk('cw',l,{x:p[0],y:p[1],x2:q[0],y2:q[1]}));});
+  for(const r of FP.rects)add(mk('ceiling',l,{x:(r[0]+r[2])/2,y:(r[1]+r[3])/2,w:r[2]-r[0],d:r[3]-r[1]}));
+  const col=(x,y)=>inFoot(x,y)&&!inCore(x,y,.6);
+  const fx=(x,y)=>[x+(!inside(x+.3,y)?-.25:!inside(x-.3,y)?.25:0),y+(!inside(x,y+.3)?-.25:!inside(x,y-.3)?.25:0)];
+  for(const x of GX)for(const y of GY)if(col(x,y)){const[a,b]=fx(x,y);add(mk('column',l,{x:a,y:b}));}
+  const bh=Z.beam(l),bOk=(a,b)=>inFoot(a[0],a[1])&&inFoot(b[0],b[1])&&[.25,.5,.75].every(t=>{const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;return inFoot(x,y)&&!inCore(x,y,.65);});
+  for(const y of GY)for(let k=0;k<GX.length-1;k++){const a=[GX[k],y],b=[GX[k+1],y];if(bOk(a,b)){const m=(a[0]+b[0])/2,o=!inside(m,y+.7)?-.6:!inside(m,y-.7)?.6:0;add(mk('beam',l,{x:a[0],y:y+o,x2:b[0],y2:y+o,h:bh,h2:bh}));}}
+  for(const x of GX)for(let k=0;k<GY.length-1;k++){const a=[x,GY[k]],b=[x,GY[k+1]];if(bOk(a,b)){const m=(a[1]+b[1])/2,o=!inside(x+.7,m)?-.6:!inside(x-.7,m)?.6:0;add(mk('beam',l,{x:x+o,y:a[1],x2:x+o,y2:b[1],h:bh,h2:bh}));}}
+  const W=(a,b,q,r)=>add(mk('corewall',l,{x:a,y:b,x2:q,y2:r}));
+  W(c.x0,c.y0,c.x1,c.y0);W(c.x1,c.y0,c.x1,c.y1);W(c.x1,c.y1,c.x0,c.y1);W(c.x0,c.y1,c.x0,c.y0);W(c.x0,c.sy,c.x1,c.sy);
+  for(const t of[3,8,11])W(X(t),c.sy,X(t),c.y1);
+  for(const t of[3,6,7.5,9.5])W(X(t),c.y0,X(t),c.sy);
+  W(X(3),c.y1-2.6,X(8),c.y1-2.6);W(X(5.5),c.y1-2.6,X(5.5),c.y1);
+  const sd=c.y1-c.sy-.2,sw=X(3)-c.x0-.2;
+  add(mk('stair',l,{x:X(1.5),y:(c.sy+c.y1)/2,w:sw,d:sd}));add(mk('stair',l,{x:X(12.5),y:(c.sy+c.y1)/2,w:sw,d:sd,rot:180}));
+  const lw=X(2.5)-c.x0-.25;
+  add(mk('lift',l,{x:X(4.25),y:c.y1-1.3,w:lw,d:2.3}));add(mk('lift',l,{x:X(6.75),y:c.y1-1.3,w:lw,d:2.3}));}}
+
+/* Lay a run along the first candidate path that stays inside the footprint and
+   clears every other trade (and structure); falls back to the first candidate. */
+function routeRun(k,l,cands,h,inFp=true){const d=T[k].disc,ov=(A,B)=>A[0]<B[3]&&A[3]>B[0]&&A[1]<B[4]&&A[4]>B[1]&&A[2]<B[5]&&A[5]>B[2],dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),H=p=>p[2]??h;
+ const E=LV[l].e,obs=M.els.filter(e=>!T[e.t].noclash&&!T[e.t].host&&T[e.t].disc!==d).map(aabb).filter(b=>b[5]>E-1&&b[2]<E+fl(l)+3);
+ const ok=pts=>pts.every((a,i)=>{if(i===pts.length-1)return true;const b=pts[i+1],n=Math.max(1,Math.ceil(dist(a,b)/.25));
+  if(inFp)for(let j=0;j<=n;j++)if(!inside(a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n))return false;
+  const bx=aabb(mkTmp(k,l,{x:a[0],y:a[1],x2:b[0],y2:b[1],h:H(a),h2:H(b)}));return!obs.some(o=>ov(o,bx));});
+ const pts=(cands.find(ok)||cands[0]).filter((p,i,a)=>!i||dist(p,a[i-1])>.01||Math.abs(H(p)-H(a[i-1]))>.01);
+ for(let i=0;i<pts.length-1;i++)add(mk(k,l,{x:pts[i][0],y:pts[i][1],x2:pts[i+1][0],y2:pts[i+1][1],h:H(pts[i]),h2:H(pts[i+1])}));return pts;}
+/* Z-shaped detours between two plan points through the given cross-lines */
+const Zs=(a,b,ys,xs)=>[...ys.map(y=>[a,[a[0],y],[b[0],y],b]),...xs.map(x=>[a,[x,a[1]],[x,b[1]],b])];
+/* L-shaped candidate paths between two plan points, both ways round */
+const Ls=(a,b)=>[[a,[a[0],b[1]],b],[a,[b[0],a[1]],b]];
+
+function genFire(){clearDisc('fire');const c=CORE,X=c.X,N=G.N,top=LV[N].e,hrX=[c.x0-.17,c.x1+.17],hrY=rd((c.sy+c.y1)/2),hrTop=LV[N-1].e+1.32;
+ for(let l=0;l<N;l++){const fx=fixedRects(l);
+  /* sprinklers, detection and occupant warning on the ceiling grid */
+  const heads=devGrid(G.sprS,.5).map(([x,y])=>mk('sprHead',l,{x,y}));nudge(heads,fx);fillGaps(l,heads,'sprHead',R.sprR,fx);heads.forEach(add);
+  const dets=devGrid(G.detS,.3).map(([x,y])=>mk('detector',l,{x,y}));nudge(dets,fx);fillGaps(l,dets,'detector',R.detR,fx);dets.forEach(add);
+  const snd=devGrid(R.alR*1.35,.3).map(([x,y])=>mk('sounder',l,{x,y}));nudge(snd,fx);fillGaps(l,snd,'sounder',R.alR,fx);snd.forEach(add);
+  net(l,{main:'sprMain',br:'sprBr',devs:heads,off:1.2,clr:.45,hm:Z.spr(l),hb:Z.spr(l),riser:[X(2),c.y0+.9]});
+  /* hydrant landing valve in the fire stair shaft, hose reels on the core faces */
+  add(mk('hydValve',l,{x:X(.9)+.35,y:c.y0+.9}));
+  hrX.forEach((x,i)=>{if(!inFoot(x-(i?-.3:.3),hrY,.3))return;const wx=i?c.x1:c.x0;add(mk('hoseReel',l,{x:i?x+.1:x-.1,y:hrY,rot:90}));
+   add(mk('firePipe',l,{x:wx,y:hrY+.25,x2:i?x+.1:x-.1,y2:hrY+.25,h:1.3,h2:1.3,w:.04}));
+   add(mk('extinguisher',l,{x:i?x+.05:x-.05,y:hrY+.75}));});
+  /* manual call points beside each stair door */
+  for(const x of[X(1.5),X(12.5)])if(inFoot(x,c.y1+.3,.1))add(mk('mcp',l,{x:x+.9,y:c.y1+.13}));
+  /* extinguishers on column faces until every point is within reach */
+  {const pts=samples(),have=M.els.filter(e=>e.lvl===l&&e.t==='extinguisher');let gap=gaps(pts,have,R.extR);
+   const cols=M.els.filter(e=>e.lvl===l&&e.t==='column').map(e=>({x:e.x,y:rd(e.y-e.d/2-.1,2)})).filter(p=>inFoot(p.x,p.y,.2));
+   for(let i=0;i<40&&gap.length&&cols.length;i++){let best=null,bn=0;for(const p of cols){const n=gap.filter(g=>(g[0]-p.x)**2+(g[1]-p.y)**2<=R.extR**2).length;if(n>bn){bn=n;best=p;}}
+    if(!best)break;cols.splice(cols.indexOf(best),1);const e=add(mk('extinguisher',l,{x:best.x,y:best.y}));gap=gaps(gap,[e],R.extR);}}}
+ /* risers */
+ add(mk('hydRiser',0,{x:X(.9),y:c.y0+.9,x2:X(.9),y2:c.y0+.9,h:.35,h2:top}));
+ add(mk('sprRiser',0,{x:X(2),y:c.y0+.9,x2:X(2),y2:c.y0+.9,h:.35,h2:top}));
+ hrX.forEach((x,i)=>{if(inFoot(x-(i?-.3:.3),hrY,.3)){const wx=i?c.x1:c.x0;add(mk('hrRiser',0,{x:wx,y:hrY+.25,x2:wx,y2:hrY+.25,h:.2,h2:hrTop}));}});
+ /* ground floor plant: tank, pumps, valves, booster, panel */
+ const tk=add(mk('fireTank',0,place(0,4,2.5,X(-2),c.y0-6)));
+ const pm=add(mk('firePump',0,place(0,2,1.2,X(1.5),c.y0-6)));
+ const vs=add(mk('valveSet',0,place(0,1.6,.6,X(1.5),c.y0-3)));
+ const bs=add(mk('booster',0,place(0,2,.5,X(1.5),-G.D/2)));
+ if(inFoot(X(1.5),c.y0-.3,.1))add(mk('fip',0,{x:X(1.5),y:c.y0-.21}));
+ add(mk('extinguisher',0,{x:X(1.5)+.75,y:c.y0-.2}));
+ /* fire service pipework at low level: tank to pumps, pumps to hydrant riser and
+    sprinkler valves, booster into the hydrant riser, hydrant riser to hose reels */
+ const P=e=>[e.x,e.y],HR=[X(.9),c.y0+.9],SR=[X(2),c.y0+.9],H=.35,via=(a,b)=>[...Ls(a,[b[0],c.y0-.45]).map(p=>[...p,b]),...Ls(a,b)];
+ routeRun('firePipe',0,Ls(P(tk),P(pm)),H);
+ routeRun('firePipe',0,via(P(pm),HR),H);
+ routeRun('firePipe',0,Ls(P(pm),P(vs)),H);
+ routeRun('firePipe',0,via(P(vs),SR),H);
+ routeRun('firePipe',0,via(P(bs),HR),H);
+ const LO=c.y0+.25;
+ hrX.forEach((x,i)=>{if(!inFoot(x-(i?-.3:.3),hrY,.3))return;const rx=i?c.x1:c.x0,ox=i?c.x1+.45:c.x0-.45;
+  routeRun('firePipe',0,[[HR,[HR[0],LO],[ox,LO],[ox,hrY+.25],[rx,hrY+.25]]],.2,false);});}
+
+function genMech(){clearDisc('mech');const c=CORE,X=c.X,N=G.N,top=LV[N].e,ex=[X(10.6),c.y0+.9],ym=rd((c.sy+c.y1)/2),he=G.ceil+.16;
+ for(let l=0;l<N;l++){const fx=fixedRects(l);
+  const diffs=devGrid(G.difS,.5).map(([x,y])=>mk('diffuser',l,{x,y}));nudge(diffs,fx);diffs.forEach(add);
+  net(l,{main:'ductSA',br:'ductBr',devs:diffs,off:2.4,clr:.75,hm:Z.duct(l),hb:Z.br(l),riser:[X(3.75),c.y0+.9]});
+  const g=mk('grille',l,{x:X(5.25),y:c.y0-.7});nudge([g],fx);add(g);const hd=Z.duct(l);
+  add(mk('ductRA',l,{x:X(5.25),y:c.y0+.9,x2:X(5.25),y2:g.y,h:hd,h2:hd}));
+  if(Math.abs(g.x-X(5.25))>.01)add(mk('ductRA',l,{x:X(5.25),y:g.y,x2:g.x,y2:g.y,h:hd,h2:hd}));
+  /* toilet exhaust: ceiling grille in the toilets, duct under the hydraulic zone to the riser */
+  add(mk('exGrille',l,{x:ex[0],y:ym}));add(mk('ductEA',l,{x:ex[0],y:ym,x2:ex[0],y2:ex[1],h:he,h2:he}));}
+ add(mk('riserSA',0,{x:X(3.75),y:c.y0+.9,x2:X(3.75),y2:c.y0+.9,h:0,h2:top+1.2}));
+ add(mk('riserRA',0,{x:X(5.25),y:c.y0+.9,x2:X(5.25),y2:c.y0+.9,h:0,h2:top+1.6}));
+ add(mk('riserEA',0,{x:ex[0],y:ex[1],x2:ex[0],y2:ex[1],h:he,h2:top+3.5}));
+ /* fans on the plant room roof: toilet exhaust, and pressurisation into the top of each stair */
+ add(mk('exFan',N,{x:ex[0],y:ex[1],h:3.5}));
+ for(const x of[X(1.5),X(12.5)]){add(mk('spFan',N,{x,y:ym,h:3.5}));add(mk('ductSP',N,{x,y:ym,x2:x,y2:ym,h:.2,h2:3.5}));}
+ if(G.plant){const a=add(mk('ahu',N,place(N,4,2,X(4.5),c.y0-5)));
+  const L=(k,pts,h)=>{for(let i=0;i<pts.length-1;i++)add(mk(k,N,{x:pts[i][0],y:pts[i][1],x2:pts[i+1][0],y2:pts[i+1][1],h,h2:h}));};
+  L('ductSA',[[X(3.75),c.y0+.9],[X(3.75),a.y],[a.x,a.y]],1.0);
+  L('ductRA',[[X(5.25),c.y0+.9],[X(5.25),a.y],[a.x,a.y]],1.6);
+  for(const[px,py,h]of[[X(10),c.y1+4,.45],[X(14)+3,c.y1+4,.7]]){const ch=add(mk('chiller',N,place(N,3.5,1.6,px,py)));L('chwPipe',[[ch.x,ch.y],[ch.x,a.y+.6],[a.x,a.y+.6]],h);}
+  /* heating hot water heat pump, flow and return to the AHU heating coil */
+  const hp=add(mk('hhwPlant',N,place(N,3,1.4,X(-1),c.y0-5)));
+  for(const dy of[-.25,.25])routeRun('hhwPipe',N,Ls([hp.x,hp.y+dy],[a.x,a.y+dy]),.15);}}
+
+function genElec(){clearDisc('elec');const c=CORE,X=c.X,N=G.N,top=LV[N].e,RS=[X(8.5),c.y0+.5],CR=[X(12.5),c.y0+.4];
+ for(let l=0;l<N;l++){const fx=fixedRects(l),xs=spread(-G.W/2,G.W/2,G.ltS),ys=spread(-G.D/2,G.D/2,G.ltS),lights=[];
+  /* emergency lighting first, so the general lighting grid nudges around it */
+  const em=devGrid(R.emR*1.3,.3).map(([x,y])=>mk('emLight',l,{x,y}));nudge(em,fx);fillGaps(l,em,'emLight',R.emR,fx);em.forEach(add);
+  for(const x of xs)for(const y of ys)if(inFoot(x,y,.8)&&!inCore(x,y,.9))lights.push(mk('light',l,{x,y}));
+  nudge(lights,fx);lights.forEach(add);
+  net(l,{main:'tray',off:3.6,clr:.5,hm:Z.tray(l),riser:RS});
+  add(mk('db',l,{x:X(8.5),y:c.y0+1.45}));add(mk('fdRack',l,{x:CR[0],y:c.y0+1.25}));
+  for(const x of[X(1.5),X(12.5)])if(inFoot(x,c.y1+.3,.1))add(mk('exitSign',l,{x,y:c.y1+.14}));
+  /* power and data floor boxes on a 6 m grid, kept clear of columns */
+  const cols=M.els.filter(e=>e.lvl===l&&e.t==='column');
+  if(l)for(const[x,y]of devGrid(6,.6,.6,1))if(!cols.some(k=>Math.abs(k.x-x)<.7&&Math.abs(k.y-y)<.7))add(mk('floorBox',l,{x,y}));}
+ add(mk('trayRiser',0,{x:RS[0],y:RS[1],x2:RS[0],y2:RS[1],h:0,h2:top+.3}));
+ add(mk('commsRiser',0,{x:CR[0],y:CR[1],x2:CR[0],y2:CR[1],h:0,h2:LV[N-1].e+2}));
+ /* incoming supply: padmount substation outside, consumer mains in conduit to the MSB,
+    then tray up into the riser */
+ const m=add(mk('msb',0,place(0,4,.8,X(8.5),c.y0-6))),cx=rd(m.x+1.2,2);
+ {let y=m.y;while(y>-400&&inside(cx,y))y-=.05;const sy=rd(y-3,2);add(mk('sub',0,{x:cx,y:sy}));
+  add(mk('conduit',0,{x:cx,y:sy,x2:cx,y2:m.y,h:-.2,h2:-.2}));add(mk('conduit',0,{x:cx,y:m.y,x2:cx,y2:m.y,h:-.2,h2:.3}));}
+ {const th=Z.tray(0),C=[],ys=[c.y0-1,c.y0-2,c.y0-3,m.y+1.5,m.y-1.5],xs=[c.x0-1,c.x1+1,RS[0]+1.5,RS[0]-1.5];
+  for(const dx of[0,-1.5,1.5,-1,1,-.5,.5]){const p=[rd(m.x+dx,2),m.y];for(const q of[...Ls(p,RS),...Zs(p,RS,ys,xs)])C.push([[...p,2.2],[...p,th],...q.slice(1).map(v=>[...v,th])]);}
+  routeRun('tray',0,C,th);}
+ if(G.plant){const g=add(mk('gen',N,place(N,4.5,1.6,X(12),c.y1+5)));
+  const ms=add(mk('mssb',N,place(N,2.4,.6,X(13),c.y0-3)));
+  const inv=add(mk('inverter',N,place(N,.8,.3,X(10),c.y0-2.5)));
+  for(const[x,y]of[[-G.W/2+5,G.D/2-3],[G.W/2-5,-G.D/2+3],[G.W/2-5,G.D/2-3],[-G.W/2+5,-G.D/2+3]])add(mk('pvArray',N,place(N,6,3,x,y)));
+  const via=p=>[...Ls(p,RS),...Ls(p,[RS[0],c.y0-.6]).map(q=>[...q,RS]),...Ls(p,[RS[0],c.y1+.6]).map(q=>[...q,RS]),
+   ...Zs(p,RS,[c.y0-.6,c.y0-1.5,c.y0-3,c.y1+.6,c.y1+1.5,c.y1+3,p[1]+1.5,p[1]-1.5],[c.x0-.6,c.x1+.6,c.x0-2,c.x1+2,p[0]+3,p[0]-3])];
+  for(const e of[g,ms,inv])routeRun('tray',N,via([e.x,e.y]),.3);}
+ add(mk('airTerm',N,{x:G.coreX,y:G.coreY,x2:G.coreX,y2:G.coreY,h:3.5,h2:6.5}));}
+
+function genHyd(){clearDisc('hyd');const c=CORE,X=c.X,N=G.N,top=LV[N].e,sl=G.slab;
+ const seg=(k,l,pts,hs,o={})=>{for(let i=0;i<pts.length-1;i++)add(mk(k,l,{x:pts[i][0],y:pts[i][1],x2:pts[i+1][0],y2:pts[i+1][1],h:hs[i],h2:hs[i+1],...o}));};
+ const flat=(k,l,pts,h,o)=>seg(k,l,pts,pts.map(()=>h),o);
+ const vert=(k,l,x,y,h,h2,o={})=>add(mk(k,l,{x,y,x2:x,y2:y,h,h2,...o}));
+ const dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+ /* heights along a polyline that falls at g (m/m) from h0 at its first point */
+ const fall=(pts,h0,g)=>{const hs=[h0];for(let i=1;i<pts.length;i++)hs.push(hs[i-1]-g*dist(pts[i-1],pts[i]));return hs;};
+ const at=(pts,hs,x,y)=>{for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L2=(b[0]-a[0])**2+(b[1]-a[1])**2,t=L2?((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/L2:0;
+  if(t<-1e-6||t>1+1e-6)continue;if(Math.hypot(a[0]+t*(b[0]-a[0])-x,a[1]+t*(b[1]-a[1])-y)<.02)return hs[i]+(hs[i+1]-hs[i])*t;}return hs[hs.length-1];};
+ const G60=1/60,G40=1/40,G100=1/100,ON=G.plant?1.3:0;
+ const route=routeRun;
+ const WC=[8.6,9.5,10.4].map(X),BS=[9,10].map(X),cwX=X(6.35),hwX=X(6.75),sx=X(8.25),wy=c.y1-.45,by=c.sy+.3,my=c.sy+.9,hy=c.sy+1.2;
+
+ /* Fixtures, water services and drainage, level by level. Fixtures on level l drain
+    through the slab into graded branches in the ceiling void of the level below
+    (below the ground slab for the ground floor), then into the stack. */
+ for(let l=0;l<N;l++){const h=Z.hyd(l),hw=h-.12;
+  WC.forEach(x=>add(mk('wc',l,{x,y:c.y1-.5})));BS.forEach(x=>add(mk('basin',l,{x,y:c.sy+.35})));
+  flat('cwPipe',l,[[cwX,c.y0+.6],[cwX,my],[WC[2],my]],h);
+  flat('hwPipe',l,[[hwX,c.y0+.6],[hwX,hy],[BS[1]+.1,hy]],hw);
+  for(const x of WC){flat('cwPipe',l,[[x,my],[x,c.y1-.25]],h);vert('cwPipe',l,x,c.y1-.25,h,.75);}
+  for(const x of BS){flat('cwPipe',l,[[x-.1,my],[x-.1,c.sy+.25]],h);vert('cwPipe',l,x-.1,c.sy+.25,h,1.05);
+   flat('hwPipe',l,[[x+.1,hy],[x+.1,c.sy+.25]],hw);vert('hwPipe',l,x+.1,c.sy+.25,hw,1.05);
+   vert('wastePipe',l,x,by,.8,0);}
+  const L=l?l-1:0,ffl=l?fl(l-1):0,t0=ffl-sl-.1;
+  const wp=[[WC[2],wy],[sx,wy]],wh=fall(wp,t0,G60);seg('sanPipe',L,wp,wh);
+  for(const x of WC)vert('sanPipe',L,x,wy,ffl,at(wp,wh,x,wy));
+  const bp=[[BS[1],by],[sx,by],[sx,wy]],bh=fall(bp,t0,G40);seg('wastePipe',L,bp,bh);
+  for(const x of BS)vert('wastePipe',L,x,by,ffl,at(bp,bh,x,by));}
+
+ /* Stormwater: downpipes at every corner, an in-ground ring per footprint loop
+    falling at 1 in 100 to a pit outside the south-west corner. */
+ const ring=[];
+ for(const lp of FP.loops){const n=lp.length,nrm=(a,b)=>{const L=dist(a,b),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];let v=[-u[1],u[0]];if(inside(m[0]+v[0]*.3,m[1]+v[1]*.3))v=[-v[0],-v[1]];return v;};
+  ring.push(lp.map((v,i)=>{const p=lp[(i-1+n)%n],q=lp[(i+1)%n],a=nrm(p,v),b=nrm(v,q);return{v,o:[rd(v[0]+.45*(a[0]+b[0]),2),rd(v[1]+.45*(a[1]+b[1]),2)],in:[rd(v[0]-.5*(a[0]+b[0]),2),rd(v[1]-.5*(a[1]+b[1]),2)]};}));}
+ const swH=[];
+ ring.forEach((nd,ri)=>{const n=nd.length,k=nd.reduce((m,p,i)=>p.o[1]<nd[m].o[1]-1e-6||(Math.abs(p.o[1]-nd[m].o[1])<1e-6&&p.o[0]<nd[m].o[0])?i:m,0);
+  let P=0;const cum=[];for(let j=0;j<n;j++){cum.push(P);P+=dist(nd[(k+j)%n].o,nd[(k+j+1)%n].o);}
+  const hAt=d=>rd(-.5-G100*(P/2-Math.min(d,P-d)),3),pts=[],hs=[];
+  for(let j=0;j<n;j++){const a=nd[(k+j)%n].o,b=nd[(k+j+1)%n].o,ca=cum[j],cb=ca+dist(a,b);
+   if(ca<P/2&&cb>P/2){const t=(P/2-ca)/(cb-ca),m=[rd(a[0]+(b[0]-a[0])*t,2),rd(a[1]+(b[1]-a[1])*t,2)];seg('swPipe',0,[a,m,b],[hAt(ca),hAt(P/2),hAt(cb)]);pts.push(a,m);hs.push(hAt(ca),hAt(P/2));}
+   else{seg('swPipe',0,[a,b],[hAt(ca),hAt(cb)]);pts.push(a);hs.push(hAt(ca));}}
+  pts.push(nd[k].o);hs.push(hAt(P));
+  nd.forEach((p,i)=>{const d=cum[(i-k+n)%n];vert('downpipe',0,p.o[0],p.o[1],hAt(d),top+.15);
+   add(mk('roofOutlet',N,{x:p.in[0],y:p.in[1]}));flat('rwPipe',N,[p.in,p.o],.15);});
+  swH.push({pts,hs,out:nd[k].o,inv:hAt(0)});});
+ {const o=swH[0],pit=[o.out[0],rd(o.out[1]-1.5,2)],ends=[];
+  const e0=o.inv-G100*1.5;seg('swPipe',0,[o.out,pit],[o.inv,e0]);ends.push(e0);
+  /* inner loops (courtyards) run under the building to the outfall corner */
+  for(const r of swH.slice(1)){const s=r.pts.reduce((m,p)=>dist(p,o.out)<dist(m,o.out)?p:m,r.pts[0]),i=r.pts.indexOf(s),hs=r.hs[i];seg('swPipe',0,[s,o.out],[hs,hs-G100*dist(s,o.out)]);}
+  const lo=rd(Math.min(...ends)-.35,2);add(mk('pit',0,{x:pit[0],y:pit[1],h:lo,hgt:-lo,tag:'Stormwater connection'}));}
+
+ /* Sanitary stack, vented through the plant room roof, and the in-ground sewer
+    to a connection pit beyond the nearest outside face. */
+ const out=(x,y)=>{let best=null;for(const[dx,dy]of[[0,1],[0,-1],[1,0],[-1,0]]){let d=0;while(d<400&&inside(x+dx*d,y+dy*d))d+=.05;if(d>=400)continue;
+  let ok=true;for(let e=d+.5;e<400;e+=.5)if(inside(x+dx*e,y+dy*e)){ok=false;break;}if(ok&&(!best||d<best.d))best={dx,dy,d};}return best;};
+ const ex=out(sx,wy);let s0=-.75;
+ if(ex){const D=ex.d+1.5,pit=[rd(sx+ex.dx*D,2),rd(wy+ex.dy*D,2)],dc=ex.d+.45,cp=[sx+ex.dx*dc,wy+ex.dy*dc];
+  const r0=swH[0],sw=at(r0.pts,r0.hs,cp[0],cp[1]);s0=Math.min(s0,rd(sw-.32+G60*dc,3));
+  const e=s0-G60*D;seg('sanPipe',0,[[sx,wy],pit],[s0,e]);
+  const lo=rd(e-.35,2);add(mk('pit',0,{x:pit[0],y:pit[1],h:lo,hgt:-lo,tag:'Sewer connection'}));}
+ vert('sanStack',0,sx,wy,s0,top+3.9);
+
+ /* Water risers, incoming supply and plant connections. */
+ vert('cwRiser',0,cwX,c.y0+.6,0,top+ON);vert('hwRiser',0,hwX,c.y0+.6,0,top+ON);
+ const pu=add(mk('waterPump',0,place(0,1.5,1,X(6.5),c.y0-5)));
+ {let y=pu.y;while(y>-400&&inside(pu.x,y))y-=.05;const my=rd(y-1.5,2);
+  add(mk('meter',0,{x:pu.x,y:my}));vert('cwPipe',0,pu.x,my,-.3,.3);flat('cwPipe',0,[[pu.x,my],[pu.x,pu.y]],-.3);vert('cwPipe',0,pu.x,pu.y,-.3,.5);
+  const P0=[pu.x,pu.y],R0=[cwX,c.y0+.6];
+  route('cwPipe',0,[[P0,[pu.x,R0[1]],R0],[P0,[cwX,pu.y],R0],[P0,[pu.x,c.y0-.4],[cwX,c.y0-.4],R0]],.5);}
+ if(G.plant){const tk=add(mk('tank',N,place(N,3,3,X(-2),c.y1+4))),hu=add(mk('hwu',N,place(N,1.8,.9,X(8),c.y0-4)));
+  const T0=[tk.x,tk.y],H0=[hu.x,hu.y],RC=[cwX,c.y0+.6],RH=[hwX,c.y0+.6];
+  route('cwPipe',N,[[T0,[cwX,tk.y],RC],[T0,[tk.x,RC[1]],RC],[T0,[tk.x,c.y0-.4],[cwX,c.y0-.4],RC],[T0,[tk.x,c.y1+.4],[cwX,c.y1+.4],RC]],ON);
+  route('hwPipe',N,[[H0,[hwX,hu.y],RH],[H0,[hu.x,RH[1]],RH],[H0,[hu.x,c.y0-.4],[hwX,c.y0-.4],RH],[H0,[hu.x,c.y1+.4],[hwX,c.y1+.4],RH]],ON);}}
+const GENS={fire:genFire,hyd:genHyd,mech:genMech,elec:genElec};
+
+/* ---------------- Three.js scene ---------------- */
+const vp=$('#vp');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+vp.prepend(renderer.domElement);
+const cv=renderer.domElement;cv.tabIndex=0;
+const scene=new THREE.Scene();
+const cam3=new THREE.PerspectiveCamera(42,1,.1,3000);
+const camP=new THREE.OrthographicCamera(-50,50,30,-30,.1,4000);camP.up.set(0,0,-1);
+let cam=cam3;
+const oc3=new OrbitControls(cam3,cv);oc3.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};
+const ocP=new OrbitControls(camP,cv);ocP.enableRotate=false;ocP.screenSpacePanning=true;ocP.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};ocP.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_PAN};ocP.enabled=false;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f99,1.7));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(40,90,55);scene.add(sun);
+const model=new THREE.Group(),anno=new THREE.Group(),marks=new THREE.Group(),handles=new THREE.Group();
+scene.add(model,anno,marks,handles);
+let rq=false;const req=()=>{if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;renderer.render(scene,cam);});};
+oc3.addEventListener('change',req);ocP.addEventListener('change',req);
+
+function stairGeo(){const parts=[],n=8;
+ for(let i=0;i<n;i++){const rise=.5/n,dz=.6/n;
+  const a=new THREE.BoxGeometry(.47,rise,dz);a.translate(-.26,rise*(i+.5),.3-(i+.5)*dz);parts.push(a);
+  const b=new THREE.BoxGeometry(.47,rise,dz);b.translate(.26,.5+rise*(i+.5),-.3+(i+.5)*dz);parts.push(b);}
+ const ld=new THREE.BoxGeometry(1,.04,.2);ld.translate(0,.48,-.4);parts.push(ld);
+ const top=new THREE.BoxGeometry(.5,.04,.2);top.translate(.25,.98,.4);parts.push(top);
+ return mergeGeometries(parts);}
+const GEO={box:new THREE.BoxGeometry(1,1,1).translate(0,.5,0),cyl:new THREE.CylinderGeometry(.5,.5,1,14).translate(0,.5,0),
+ rbox:new THREE.BoxGeometry(1,1,1),rcyl:new THREE.CylinderGeometry(.5,.5,1,12).rotateX(Math.PI/2),stair:stairGeo()};
+GEO.boxE=new THREE.EdgesGeometry(GEO.box);GEO.rboxE=new THREE.EdgesGeometry(GEO.rbox);
+const lineMat=new THREE.LineBasicMaterial({color:0x59616e,transparent:true,opacity:.55});
+const mullMat=new THREE.LineBasicMaterial({color:0x334155,transparent:true,opacity:.7});
+const selMat=new THREE.MeshLambertMaterial({color:0x2563eb,emissive:0x2563eb,emissiveIntensity:.6});
+const ghostMat=new THREE.MeshBasicMaterial({color:0xe0115f,transparent:true,opacity:.55,depthWrite:false});
+const MAT=new Map();
+function matFor(t){if(MAT.has(t.key))return MAT.get(t.key);const op=t.op??1;
+ const m=new THREE.MeshLambertMaterial({color:t.color,transparent:op<1,opacity:op,depthWrite:op>=.5,emissive:t.glow?t.color:0,emissiveIntensity:t.glow?.7:0,side:op<1?THREE.DoubleSide:THREE.FrontSide});
+ m.userData={base:op,arch:ARCH.has(t.disc)};if(S.xray&&m.userData.arch)xrayMat(m,true);MAT.set(t.key,m);return m;}
+function xrayMat(m,on){const b=m.userData.base;m.opacity=on?Math.min(b,1)*.14:b;m.transparent=on||b<1;m.depthWrite=!on&&b>=.5;m.needsUpdate=true;}
+const M4=new THREE.Matrix4();
+function orient(g,A,B){const d=B.clone().sub(A);if(d.length()<1e-6)return;const up=Math.abs(d.y)>.999*d.length()?new V3(0,0,1):new V3(0,1,0);M4.lookAt(B,A,up);g.quaternion.setFromRotationMatrix(M4);}
+function mullions(len,hgt){const p=[],n=Math.max(1,Math.round(len/1.5));
+ for(let i=0;i<=n;i++){const z=-len/2+len*i/n;p.push(0,-hgt/2,z,0,hgt/2,z);}
+ for(const y of[-hgt/2+G.slab,-hgt/2+G.slab+.9,hgt/2])p.push(0,y,-len/2,0,y,len/2);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const ls=new THREE.LineSegments(g,mullMat);ls.userData.own=1;return ls;}
+function build(e){const t=T[e.t],E=LV[e.lvl]?.e??0,g=new THREE.Group();g.userData.id=e.id;const mat=matFor(t);
+ if(t.kind==='obj'){const m=new THREE.Mesh(GEO[t.shape]||GEO.box,mat);m.scale.set(e.w||.01,e.hgt||.01,e.d||.01);g.add(m);
+  if(t.edges){const l=new THREE.LineSegments(GEO.boxE,lineMat);l.scale.copy(m.scale);g.add(l);}
+  g.position.set(e.x,E+e.h,-e.y);g.rotation.y=(e.rot||0)*Math.PI/180;return g;}
+ const wall=isWallT(t),ya=wall?E+e.h+e.hgt/2:E+e.h,yb=wall?ya:E+e.h2,A=new V3(e.x,ya,-e.y),B=new V3(e.x2,yb,-e.y2),len=Math.max(A.distanceTo(B),.01);
+ g.position.copy(A).add(B).multiplyScalar(.5);orient(g,A,B);
+ const m=new THREE.Mesh(t.prof==='round'?GEO.rcyl:GEO.rbox,mat);m.scale.set(e.w||.01,t.prof==='round'?e.w:e.hgt,len);g.add(m);
+ if(t.edges){const l=new THREE.LineSegments(GEO.rboxE,lineMat);l.scale.copy(m.scale);g.add(l);}
+ if(t.prof==='cw')g.add(mullions(len,e.hgt));return g;}
+function disposeObj(o){o.traverse(c=>{if(c.userData.own)c.geometry.dispose();});}
+function visible(e){const t=T[e.t];if(!S.vis[t.disc])return false;
+ if(S.view==='3d'&&S.mode==='all')return true;const A=S.lvl;
+ if(S.view==='3d'&&S.mode==='below')return e.lvl<=A||isVert(e);
+ if(e.lvl===A)return true;
+ if(isVert(e)){const E=LV[e.lvl].e,lo=E+Math.min(e.h,e.h2),hi=E+Math.max(e.h,e.h2),a=LV[A].e;return lo<=a+.01&&hi>=a+.3;}return false;}
+function hl(o,on){if(!o)return;o.traverse(c=>{if(!c.isMesh)return;if(on){if(!c.userData.orig)c.userData.orig=c.material;c.material=selMat;}else if(c.userData.orig){c.material=c.userData.orig;c.userData.orig=null;}});}
+function refresh(e){const old=objs.get(e.id);if(old){model.remove(old);disposeObj(old);}const o=build(e);o.visible=visible(e);objs.set(e.id,o);model.add(o);if(S.sel.includes(e.id))hl(o,true);}
+function rebuildAll(){tc.detach();handles.clear();for(const o of model.children.slice()){model.remove(o);disposeObj(o);}objs.clear();idx();
+ for(const e of M.els){const o=build(e);o.visible=visible(e);objs.set(e.id,o);model.add(o);}
+ S.sel=S.sel.filter(id=>byId.has(id));S.sel.forEach(id=>hl(objs.get(id),true));attachGizmo();renderLayers();renderProps();req();}
+const updVis=()=>{for(const e of M.els){const o=objs.get(e.id);if(o)o.visible=visible(e);}req();};
+function addEl(e){M.els.push(e);byId.set(e.id,e);refresh(e);renderLayers();}
+function removeIds(ids){const set=new Set(ids);M.els=M.els.filter(e=>!set.has(e.id));for(const id of set){const o=objs.get(id);if(o){model.remove(o);disposeObj(o);}objs.delete(id);byId.delete(id);}S.sel=S.sel.filter(id=>!set.has(id));renderLayers();}
+
+/* Clipping: section cut at the active level */
+const clipTop=new THREE.Plane(new V3(0,-1,0),0),clipBot=new THREE.Plane(new V3(0,1,0),0);
+function updClip(){const A=S.lvl,L=LV[A];let top=null,bot=null;
+ if(S.view==='plan'){top=A<G.N?L.e+bb(A)-.002:L.e+50;bot=L.e-G.slab-.01;}
+ else if(S.mode!=='all'){top=A<G.N?L.e+L.f-G.slab-.001:null;if(S.mode==='only')bot=L.e-G.slab-.01;}
+ const pl=[];if(top!==null){clipTop.constant=top;pl.push(clipTop);}if(bot!==null){clipBot.constant=-bot;pl.push(clipBot);}
+ renderer.clippingPlanes=pl;S.clip=[bot??-1e9,top??1e9];req();}
+
+/* Grid and level annotation */
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function txtSprite(txt,w,h,circle){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),ink=css('--text')||'#1a1d23',bg=css('--surface')||'#fff';
+ if(circle){x.fillStyle=bg;x.strokeStyle=ink;x.lineWidth=6;x.beginPath();x.arc(w/2,h/2,w/2-5,0,7);x.fill();x.stroke();}
+ x.fillStyle=ink;x.font=`600 ${circle?h*.45:h*.55}px DM Sans, sans-serif`;x.textAlign=circle?'center':'left';x.textBaseline='middle';x.fillText(txt,circle?w/2:4,h/2+2);
+ const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));s.renderOrder=20;return s;}
+function drawAnno(){for(const o of anno.children.slice()){anno.remove(o);o.traverse?.(c=>{c.geometry?.dispose();c.material?.map?.dispose();c.material?.dispose();});}
+ if(!S.grid||!LV.length)return req();const y=LV[S.lvl].e+.03,ext=4,p=[];
+ GX.forEach(x=>p.push(x,y,G.D/2+ext,x,y,-G.D/2-ext));GY.forEach(v=>p.push(-G.W/2-ext,y,-v,G.W/2+ext,y,-v));
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+ const ls=new THREE.LineSegments(geo,new THREE.LineDashedMaterial({color:css('--edge')||'#59616e',dashSize:1,gapSize:.6,transparent:true,opacity:.75,depthTest:false}));ls.computeLineDistances();ls.renderOrder=19;anno.add(ls);
+ GX.forEach((x,i)=>{const s=txtSprite(String(i+1),128,128,1);s.position.set(x,y,G.D/2+ext+1.1);s.scale.set(2,2,1);anno.add(s);});
+ GY.forEach((v,i)=>{const s=txtSprite(String.fromCharCode(65+i),128,128,1);s.position.set(-G.W/2-ext-1.1,y,-v);s.scale.set(2,2,1);anno.add(s);});
+ if(S.view==='3d')LV.forEach(L=>{const s=txtSprite(`${L.name}  +${f2(L.e,3)}`,512,96);s.position.set(G.W/2+ext+5.6,L.e+.5,G.D/2);s.scale.set(8.5,1.6,1);s.material.opacity=L.i===S.lvl?1:.55;anno.add(s);});
+ req();}
+
+/* Cameras */
+/* In the viewer, centre the projection in the area left clear by the top bar and bottom sheet. */
+let FH=1,OY=0;
+function frame(){const w=vp.clientWidth,h=vp.clientHeight;let top=0,bot=0;
+ if(S.viewer){top=($('#vbar').offsetHeight||0)+8;const sh=$('#sheet');if(innerWidth<800)bot=sh.offsetHeight||0;}
+ const d=(top-bot)/2;FH=h+2*Math.abs(d);OY=d<0?-2*d:0;
+ for(const c of[cam3,camP]){if(d)c.setViewOffset(w,FH,0,OY,w,h);else c.clearViewOffset();}
+ cam3.aspect=w/FH;cam3.updateProjectionMatrix();setOrtho();}
+function resize(){const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cv.style.width=w+'px';cv.style.height=h+'px';frame();req();
+ document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');}
+function setOrtho(){const w=vp.clientWidth||1,h=FH||vp.clientHeight||1,a=w/h,half=Math.max(G.D/2+8,(G.W/2+8)/a);camP.left=-half*a;camP.right=half*a;camP.top=half;camP.bottom=-half;camP.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(vp);
+function fit(both){if(both||S.view==='plan'){const y=LV[S.lvl].e;ocP.target.set(0,y,0);camP.position.set(0,y+600,0);camP.zoom=1;camP.updateProjectionMatrix();ocP.update();if(!both)return req();}
+ const H=LV[G.N].e+4,r=Math.hypot(G.W,G.D,H)/2+4,vf=cam3.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam3.aspect),d=r/Math.sin(Math.min(vf,hf)/2)*(S.viewer?.85:.95),dir=new V3(1,.72,1.25).normalize();
+ oc3.target.set(0,H*.42,0);cam3.position.copy(oc3.target).addScaledVector(dir,d);oc3.update();req();}
+function zoomTo(ids){const box=new THREE.Box3();ids.forEach(id=>{const o=objs.get(id);if(o)box.expandByObject(o);});if(box.isEmpty())return;
+ const c=box.getCenter(new V3()),r=Math.max(box.getSize(new V3()).length()/2,1.5);
+ if(S.view==='plan'){ocP.target.set(c.x,LV[S.lvl].e,c.z);camP.position.set(c.x,LV[S.lvl].e+600,c.z);camP.zoom=Math.min(40,Math.max(.5,(camP.top-camP.bottom)/(r*5)));camP.updateProjectionMatrix();ocP.update();return req();}
+ const dir=cam3.position.clone().sub(oc3.target).normalize();oc3.target.copy(c);cam3.position.copy(c).addScaledVector(dir,r*3.2+5);oc3.update();req();}
+
+/* Transform gizmo */
+const tc=new TransformControls(cam3,cv);tc.setSize(.85);scene.add(tc);
+tc.addEventListener('change',req);
+tc.addEventListener('dragging-changed',ev=>{oc3.enabled=!ev.value&&S.view==='3d';ocP.enabled=!ev.value&&S.view==='plan';});
+const proxy=new THREE.Object3D();scene.add(proxy);
+const hGeo=new THREE.SphereGeometry(.2,16,12),hMat=new THREE.MeshBasicMaterial({color:0xe0115f,depthTest:false});
+function ends(e){const E=LV[e.lvl].e,w=isWallT(T[e.t]);return[new V3(e.x,E+e.h,-e.y),new V3(e.x2,E+(w?e.h:e.h2),-e.y2)];}
+function anchor(e){const E=LV[e.lvl].e;if(T[e.t].kind==='obj')return new V3(e.x,E+e.h,-e.y);const[A,B]=ends(e);return A.add(B).multiplyScalar(.5);}
+function attachGizmo(){tc.detach();handles.clear();if(S.viewer||S.tool!=='select'||!S.sel.length)return req();const e=byId.get(S.sel[0]);if(!e)return req();
+ proxy.position.copy(anchor(e));S.dm='move';tc.attach(proxy);
+ if(S.sel.length===1&&T[e.t].kind==='run'){ends(e).forEach((p,i)=>{const m=new THREE.Mesh(hGeo,hMat);m.position.copy(p);m.userData.handle=i?'p2':'p1';m.renderOrder=30;handles.add(m);});}req();}
+function updHandles(){const e=byId.get(S.sel[0]);if(!e||!handles.children.length)return;const p=ends(e);handles.children.forEach((m,i)=>m.position.copy(p[i]));}
+let drag=null,tcHit=false;
+tc.addEventListener('mouseDown',()=>{tcHit=true;snapUndo();drag={p:tc.object.position.clone(),els:S.sel.map(id=>({...byId.get(id)}))};});
+tc.addEventListener('objectChange',()=>{if(!drag)return;const o=tc.object,d=o.position.clone().sub(drag.p);
+ if(S.dm==='move'){for(const s of drag.els){const e=byId.get(s.id);if(!e)continue;e.x=rd(s.x+d.x);e.y=rd(s.y-d.z);e.h=rd(s.h+d.y);
+   if(T[e.t].kind==='run'){e.x2=rd(s.x2+d.x);e.y2=rd(s.y2-d.z);e.h2=isWallT(T[e.t])?e.h:rd(s.h2+d.y);}refresh(e);}}
+ else{const e=byId.get(S.sel[0]),E=LV[e.lvl].e,p=o.position,w=isWallT(T[e.t]);
+  if(S.dm==='p1'){e.x=rd(p.x);e.y=rd(-p.z);if(!w)e.h=rd(p.y-E);}else{e.x2=rd(p.x);e.y2=rd(-p.z);if(!w)e.h2=rd(p.y-E);}refresh(e);}
+ updHandles();req();});
+tc.addEventListener('mouseUp',()=>{if(!drag)return;const d=tc.object.position.clone().sub(drag.p);
+ for(const s of drag.els){const e=byId.get(s.id);if(e)e.auto=false;}
+ if(S.dm==='move')log(`move ${f2(d.x)} ${f2(-d.z)} ${f2(d.y)}`,'c');else{const e=byId.get(S.sel[0]);log(`end ${S.dm} of #${e.id} → (${f2(S.dm==='p1'?e.x:e.x2)}, ${f2(S.dm==='p1'?e.y:e.y2)})`,'c');}
+ drag=null;if(S.dm==='move')proxy.position.copy(anchor(byId.get(S.sel[0])));renderProps();save();});
+function applySnap(){tc.setTranslationSnap(S.snap||null);}
+
+/* ---------------- Undo, persistence ---------------- */
+const U={st:[],rd:[]};
+const snapshot=()=>JSON.stringify({els:M.els,nextId:M.nextId,G});
+function snapUndo(){U.st.push(snapshot());if(U.st.length>40)U.st.shift();U.rd.length=0;}
+function restore(s){const o=JSON.parse(s);M={els:o.els,nextId:o.nextId};G=o.G;derive();rebuildAll();fillLevels();drawAnno();updClip();save();}
+function undo(){if(!U.st.length)return log('Nothing to undo','mu');U.rd.push(snapshot());restore(U.st.pop());log('undo','c');}
+function redo(){if(!U.rd.length)return log('Nothing to redo','mu');U.st.push(snapshot());restore(U.rd.pop());log('redo','c');}
+let svT=0;function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({v:1,P,G,R,M}));}catch(e){}},500);}
+
+/* ---------------- Selection, tools, pointer ---------------- */
+const ray=new THREE.Raycaster();ray.params.Line.threshold=.05;const ndc=new THREE.Vector2();
+function setRay(ev){const r=cv.getBoundingClientRect();ndc.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);}
+function pick(ev){setRay(ev);
+ if(handles.children.length){const h=ray.intersectObjects(handles.children,false)[0];if(h){S.dm=h.object.userData.handle;tc.attach(h.object);hint(`Dragging the ${S.dm==='p1'?'start':'end'} point. Click the run to move it whole.`);req();return'handle';}}
+ const hits=ray.intersectObjects(model.children,true);let first=null;
+ for(const h of hits){if(h.point.y<S.clip[0]-.02||h.point.y>S.clip[1]+.02)continue;let o=h.object;while(o&&!o.userData.id)o=o.parent;if(!o||!o.visible)continue;
+  const e=byId.get(o.userData.id);if(!e)continue;if(!first)first=e.id;if(!S.xray||!ARCH.has(T[e.t].disc))return e.id;}
+ return first;}
+function setSel(ids,addTo=false,keepTab=false){for(const id of S.sel)hl(objs.get(id),false);
+ if(addTo){const s=new Set(S.sel);for(const id of ids){s.has(id)?s.delete(id):s.add(id);}S.sel=[...s];}else S.sel=[...new Set(ids)];
+ for(const id of S.sel)hl(objs.get(id),true);attachGizmo();renderProps();hint();
+ if(S.viewer){renderInfo();if(S.sel.length&&!keepTab)sheetTab('info');}
+ else if(S.sel.length&&!keepTab&&!$('#R-props').classList.contains('on'))showTab('R','props');}
+function planePt(ev,h){setRay(ev);const y=LV[S.lvl].e+h,p=new V3();if(!ray.ray.intersectPlane(new THREE.Plane(new V3(0,1,0),-y),p))return null;const sn=v=>S.snap?rd(Math.round(v/S.snap)*S.snap):rd(v);return{x:sn(p.x),y:sn(-p.z)};}
+function orthoPt(a,b,free){if(free||!S.ortho)return b;return Math.abs(b.x-a.x)>=Math.abs(b.y-a.y)?{x:b.x,y:a.y}:{x:a.x,y:b.y};}
+function mkTmp(k,l,o){const n=M.nextId,e=mk(k,l,o);M.nextId=n;e.id=-1;return e;}
+function newEl(k,l,x,y,tmp){const t=T[k],f=tmp?mkTmp:mk;
+ if(t.vert)return f(k,l,{x,y,x2:x,y2:y,h:0,h2:rd(LV[G.N].e-LV[l].e+(t.top||0)),auto:false});
+ if(t.kind==='obj')return f(k,l,{x,y,auto:false});return f(k,l,{x,y,x2:x+1,y2:y,auto:false});}
+let ghost=null;
+function setGhost(e){clearGhost();ghost=build(e);ghost.traverse(o=>{if(o.isMesh)o.material=ghostMat;if(o.isLineSegments)o.visible=false;});scene.add(ghost);req();}
+function clearGhost(){if(ghost){scene.remove(ghost);disposeObj(ghost);ghost=null;req();}}
+function setTool(tool,type=null){S.tool=tool;S.ttype=type;S.draw=null;clearGhost();
+ $$('.lib button').forEach(b=>b.classList.toggle('on',b.dataset.t===type));$('#bSel').classList.toggle('on',tool==='select');
+ if(tool!=='select'){tc.detach();handles.clear();}else attachGizmo();hint();req();}
+function hint(msg){const t=T[S.ttype],L=LV[S.lvl]?.name??'';let s=msg;
+ if(!s){if(S.tool==='place')s=t.vert?`Riser: click to place a ${t.label.toLowerCase()} from ${L} to the roof. Esc to finish.`:`Click to place a ${t.label.toLowerCase()} on ${L}. Esc to finish.`;
+ else if(S.tool==='draw')s=S.draw?`Drawing ${t.label.toLowerCase()}. Click the next point. Double-click, right-click or Esc to finish. Shift frees the angle.`:`Draw a ${t.label.toLowerCase()} on ${L}: click the start point.`;
+ else s=S.sel.length?`${S.sel.length} selected. Drag the gizmo, nudge with arrow keys, or edit in Properties.${S.sel.length===1&&T[byId.get(S.sel[0])?.t]?.kind==='run'?' Pink dots move the ends.':''}`:(S.view==='plan'?'Click an element to select. Drag to pan, scroll to zoom.':'Click an element to select (Shift adds). Drag to orbit, right-drag to pan.');}
+ $('#hint').innerHTML=`<span>${esc(s)}</span>`;}
+let down=null;
+cv.addEventListener('pointerdown',ev=>{down={x:ev.clientX,y:ev.clientY,b:ev.button};});
+cv.addEventListener('pointerup',ev=>{if(!down)return;const moved=Math.hypot(ev.clientX-down.x,ev.clientY-down.y)>5,b=down.b;down=null;
+ if(tcHit){tcHit=false;return;}if(moved)return;if(b===2){if(S.tool==='draw')endDraw();return;}if(b===0)onClick(ev);});
+cv.addEventListener('contextmenu',ev=>ev.preventDefault());
+cv.addEventListener('dblclick',()=>{if(S.tool==='draw')endDraw();});
+cv.addEventListener('pointermove',ev=>{if(!LV.length)return;const t=T[S.ttype],h=t&&S.tool!=='select'?(t.vert?0:t.hz(S.lvl)):0,p=planePt(ev,h);if(!p)return;
+ $('#coords').textContent=`${LV[S.lvl].name} · x ${f2(p.x)} · y ${f2(p.y)}`;
+ if(S.tool==='place'){const e=newEl(S.ttype,S.lvl,p.x,p.y,true);setGhost(e);}
+ else if(S.tool==='draw'&&S.draw){const q=orthoPt(S.draw.p,p,ev.shiftKey),hh=t.hz(S.lvl);setGhost(mkTmp(S.ttype,S.lvl,{x:S.draw.p.x,y:S.draw.p.y,x2:q.x,y2:q.y,h:hh,h2:hh}));}});
+cv.addEventListener('pointerleave',()=>{if(S.tool==='place')clearGhost();});
+function onClick(ev){if(!LV.length)return;const t=T[S.ttype];
+ if(S.tool==='place'){const p=planePt(ev,t.vert?0:t.hz(S.lvl));if(!p)return;snapUndo();const e=newEl(S.ttype,S.lvl,p.x,p.y);addEl(e);log(`add ${S.ttype} ${p.x} ${p.y}  → #${e.id} on ${LV[S.lvl].name}`,'c');save();return;}
+ if(S.tool==='draw'){const p=planePt(ev,t.hz(S.lvl));if(!p)return;if(!S.draw){S.draw={p};hint();return;}
+  const q=orthoPt(S.draw.p,p,ev.shiftKey);if(Math.hypot(q.x-S.draw.p.x,q.y-S.draw.p.y)<.05)return;snapUndo();const hh=t.hz(S.lvl);
+  const e=mk(S.ttype,S.lvl,{x:S.draw.p.x,y:S.draw.p.y,x2:q.x,y2:q.y,h:hh,h2:hh,auto:false});addEl(e);log(`draw ${S.ttype} ${S.draw.p.x} ${S.draw.p.y} ${q.x} ${q.y}  → #${e.id}`,'c');S.draw.p=q;save();return;}
+ const id=pick(ev);if(id==='handle')return;
+ if(id==null){if(!ev.shiftKey&&S.sel.length)setSel([]);return;}
+ setSel([id],ev.shiftKey);}
+function endDraw(){S.draw=null;clearGhost();hint();}
+
+/* ---------------- Editing operations ---------------- */
+const selEls=()=>S.sel.map(id=>byId.get(id)).filter(Boolean);
+function moveSel(dx,dy,dz=0){const es=selEls();if(!es.length)return log('Nothing selected','wn');snapUndo();
+ for(const e of es){e.x=rd(e.x+dx);e.y=rd(e.y+dy);e.h=rd(e.h+dz);if(T[e.t].kind==='run'){e.x2=rd(e.x2+dx);e.y2=rd(e.y2+dy);e.h2=isWallT(T[e.t])?e.h:rd(e.h2+dz);}e.auto=false;refresh(e);}
+ attachGizmo();renderProps();save();}
+function rotSel(deg){const es=selEls();if(!es.length)return log('Nothing selected','wn');snapUndo();const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+ for(const e of es){if(T[e.t].kind==='obj')e.rot=((e.rot||0)+deg)%360;else{const mx=(e.x+e.x2)/2,my=(e.y+e.y2)/2,r=(x,y)=>[rd(mx+(x-mx)*c-(y-my)*s),rd(my+(x-mx)*s+(y-my)*c)];[e.x,e.y]=r(e.x,e.y);[e.x2,e.y2]=r(e.x2,e.y2);}e.auto=false;refresh(e);}
+ attachGizmo();renderProps();save();}
+function dupSel(dx=1,dy=1){const es=selEls();if(!es.length)return log('Nothing selected','wn');snapUndo();const ids=[];
+ for(const s of es){const e={...s,id:M.nextId++,auto:false,x:rd(s.x+dx),y:rd(s.y+dy)};if(T[s.t].kind==='run'){e.x2=rd(s.x2+dx);e.y2=rd(s.y2+dy);}addEl(e);ids.push(e.id);}
+ setSel(ids);save();log(`dup → ${ids.length} new element${ids.length>1?'s':''}`,'ok');}
+function delSel(){if(!S.sel.length)return log('Nothing selected','wn');snapUndo();const n=S.sel.length;removeIds(S.sel);setSel([]);save();log(`deleted ${n} element${n>1?'s':''}`,'ok');}
+function copyToLevels(levels){const es=selEls().filter(e=>!isVert(e));if(!es.length)return log('Select elements first (risers already span levels)','wn');snapUndo();let n=0;
+ for(const l of levels)for(const s of es){if(s.lvl===l||l<0||l>G.N)continue;addEl({...s,id:M.nextId++,lvl:l,auto:false});n++;}save();log(`copied ${es.length} element${es.length>1?'s':''} to ${levels.length} level${levels.length>1?'s':''} (${n} new)`,'ok');}
+function setProp(k,v){const es=selEls();if(!es.length)return;snapUndo();
+ for(const e of es){const t=T[e.t];if(k==='tag'||k==='note'){e[k]=String(v).slice(0,120);}
+  else if(k==='lvl'){e.lvl=Math.max(0,Math.min(G.N,parseInt(v)));}
+  else{const n=parseFloat(v);if(!isFinite(n))continue;if(['w','d','hgt'].includes(k)&&n<=0)continue;e[k]=rd(n);
+   if(k==='w'&&t.prof==='round')e.hgt=e.w;if(k==='h'&&t.kind==='run'&&isWallT(t))e.h2=e.h;}
+  e.auto=false;refresh(e);}attachGizmo();save();}
+
+/* ---------------- Clash detection ---------------- */
+function cls(a,b,o){const ta=T[a.t],tb=T[b.t],sa=!ARCH.has(ta.disc),sb=!ARCH.has(tb.disc);if(!sa&&!sb)return null;
+ if(sa&&sb){if(ta.disc===tb.disc&&!o.same)return null;return'hard';}const host=sa?tb:ta;if(host.host)return o.pen?'pen':null;return'hard';}
+const SERV=['fire','hyd','mech','elec'];
+/* Is pair (a,b) inside the test, with a as the service under test? */
+function inScope(a,b,o){const da=T[a.t].disc,db=T[b.t].disc;if(!o.set.has(da))return false;
+ if(ARCH.has(db))return T[b.t].host?o.pen:o.struct;if(db===da)return o.same;return o.scope==='all'||o.other;}
+function clashRun(o){const TOL=.005,B=new Map(),box=new Map();if(o.scope)o.set=new Set(o.scope==='all'?SERV:[o.scope]);
+ for(const e of M.els){if(T[e.t].noclash)continue;const b=aabb(e);box.set(e.id,b);const l0=lvAt(b[2]+.001),l1=Math.max(l0,lvAt(b[5]-.001));for(let l=l0;l<=l1;l++){if(!B.has(l))B.set(l,[]);B.get(l).push(e);}}
+ const out=[],seen=new Set();
+ for(const arr of B.values())for(let i=0;i<arr.length;i++){const a=arr[i],A=box.get(a.id);
+  for(let j=i+1;j<arr.length;j++){const b=arr[j],Bb=box.get(b.id);
+   if(!(A[0]<Bb[3]-TOL&&A[3]>Bb[0]+TOL&&A[1]<Bb[4]-TOL&&A[4]>Bb[1]+TOL&&A[2]<Bb[5]-TOL&&A[5]>Bb[2]+TOL))continue;
+   if(o.set&&!inScope(a,b,o)&&!inScope(b,a,o))continue;
+   const k=cls(a,b,o);if(!k)continue;const key=a.id<b.id?a.id+'-'+b.id:b.id+'-'+a.id;if(seen.has(key))continue;seen.add(key);
+   const c=[(Math.max(A[0],Bb[0])+Math.min(A[3],Bb[3]))/2,(Math.max(A[1],Bb[1])+Math.min(A[4],Bb[4]))/2,(Math.max(A[2],Bb[2])+Math.min(A[5],Bb[5]))/2];
+   out.push({a:a.id,b:b.id,k,c,l:lvAt(c[2])});}}
+ out.sort((p,q)=>(p.k===q.k?0:p.k==='hard'?-1:1)||p.l-q.l);return out;}
+const scopeName=k=>k==='all'?'All services combined':DISC[k].n+' only';
+function readClashOpt(){Object.assign(S.cs,{struct:$('#cStruct').checked,other:$('#cOther').checked,same:$('#cSame').checked,pen:$('#cPen').checked,iso:$('#cIso').checked});}
+function renderScope(){$('#scope').innerHTML=['all',...SERV].map(k=>`<button data-sc="${k}" class="${S.cs.scope===k?'on':''}">${k==='all'?'All combined':`<i class="sw" style="background:${DISC[k].c}"></i>${DISC[k].n}`}</button>`).join('');
+ const all=S.cs.scope==='all';$('#cOther').disabled=all;$('#cOther').closest('label').style.opacity=all?.5:1;
+ for(const k of['struct','other','same','pen','iso'])$('#c'+k[0].toUpperCase()+k.slice(1)).checked=!!S.cs[k];}
+/* Show only the disciplines in the current test (or every service for 'all'). */
+function isolate(k,withStruct=true){for(const d of SERV)S.vis[d]=k==='all'||d===k?1:0;if(withStruct)S.vis.struct=1;S.iso=k;renderLayers();updVis();}
+function doClash(quiet){readClashOpt();const o={...S.cs,set:null};const t0=performance.now();S.clashes=clashRun(o);S.cfil=null;
+ const hard=S.clashes.filter(c=>c.k==='hard').length,pen=S.clashes.length-hard;
+ if(S.cs.iso){if(S.cs.scope==='all'||!S.cs.other)isolate(S.cs.scope);else isolate('all');}
+ if(!quiet)log(`clash ${S.cs.scope}: ${scopeName(S.cs.scope)}, ${hard} hard clash${hard===1?'':'es'}${S.cs.pen?`, ${pen} penetrations`:''} (${Math.round(performance.now()-t0)} ms)`,hard?'wn':'ok');
+ renderClash();showMarks(S.clashes.map(c=>c.c),0xe0115f);return S.clashes;}
+
+/* ---------------- Design review ---------------- */
+function samples(){const pts=[];for(let x=-G.W/2+.5;x<G.W/2;x+=1)for(let y=-G.D/2+.5;y<G.D/2;y+=1)if(inFoot(x,y,.3)&&!inCore(x,y,.2))pts.push([x,y]);return pts;}
+const gaps=(pts,ds,r)=>pts.filter(p=>!ds.some(d=>(d.x-p[0])**2+(d.y-p[1])**2<=r*r));
+function segD(px,py,e){const dx=e.x2-e.x,dy=e.y2-e.y,L2=dx*dx+dy*dy;let t=L2?((px-e.x)*dx+(py-e.y)*dy)/L2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(e.x+t*dx),py-(e.y+t*dy));}
+const onRun=(d,runs)=>runs.some(r=>segD(d.x,d.y,r)<=R.conn+r.w/2);
+function review(){if(!M.els.length)return[];const pts=samples(),area=nla(),N=G.N,rows=[],L=[];
+ for(let l=0;l<N;l++){const es=M.els.filter(e=>e.lvl===l),by=k=>es.filter(e=>e.t===k),E=LV[l].e;
+  const heads=by('sprHead'),dets=by('detector'),lights=by('light'),diffs=by('diffuser');
+  const sprRuns=es.filter(e=>e.t==='sprBr'||e.t==='sprMain'),ductRuns=es.filter(e=>e.t==='ductBr'||e.t==='ductSA');
+  const close=[];for(let i=0;i<heads.length;i++)for(let j=i+1;j<heads.length;j++)if(Math.hypot(heads[i].x-heads[j].x,heads[i].y-heads[j].y)<R.sprMin)close.push(heads[i].id,heads[j].id);
+  L.push({l,E,name:LV[l].name,heads,sprGap:gaps(pts,heads,R.sprR),detGap:gaps(pts,dets,R.detR),hrGap:gaps(pts,by('hoseReel'),R.hrR),exGap:gaps(pts,by('extinguisher'),R.extR),alGap:gaps(pts,by('sounder'),R.alR),emGap:gaps(pts,by('emLight'),R.emR),
+   apH:heads.length?area/heads.length:Infinity,close,lpd:lights.reduce((s,e)=>s+(+e.load||0),0)/area,sa:diffs.reduce((s,e)=>s+(+e.q||0),0)/area,
+   hv:by('hydValve').length,db:by('db').length,unH:heads.filter(h=>!onRun(h,sprRuns)),unD:diffs.filter(d=>!onRun(d,ductRuns))});}
+ const P3=(lv,ps,z)=>ps.map(p=>[p[0],p[1],lv.E+z]);
+ const cov=(name,key,r,z)=>{const bad=L.filter(v=>v[key].length),w=L.reduce((m,v)=>v[key].length>m[key].length?v:m,L[0]);const pct=w?w[key].length/pts.length*100:0;
+  rows.push({name,st:!bad.length?'pass':pct<=2?'warn':'fail',msg:!bad.length?`All occupied floor is within ${r} m on every level.`:`${bad.length} of ${N} levels have uncovered floor. Worst: ${w.name}, ${f2(pct,1)}% of floor beyond ${r} m.`,pts:bad.flatMap(v=>P3(v,v[key],z))});};
+ cov('Sprinkler coverage','sprGap',R.sprR,G.ceil);
+ {const w=L.reduce((m,v)=>v.apH>m.apH?v:m,L[0]);rows.push({name:'Floor area per sprinkler',st:w.apH<=R.sprA?'pass':'fail',msg:isFinite(w.apH)?`Worst ${w.name}: ${f2(w.apH,1)} m² per head against ${R.sprA} m².`:`${w.name} has no sprinkler heads.`,ids:w.heads.map(e=>e.id)});}
+ {const ids=L.flatMap(v=>v.close);rows.push({name:'Minimum sprinkler spacing',st:ids.length?'warn':'pass',msg:ids.length?`${ids.length/2} pairs of heads closer than ${R.sprMin} m.`:`No heads closer than ${R.sprMin} m.`,ids});}
+ {const ids=L.flatMap(v=>v.unH.map(e=>e.id));rows.push({name:'Sprinklers on pipework',st:ids.length?'fail':'pass',msg:ids.length?`${ids.length} heads are more than ${R.conn} m from a branch line or main.`:'Every head sits on a branch line or main.',ids});}
+ cov('Smoke detector coverage','detGap',R.detR,G.ceil);
+ cov('Hose reel coverage','hrGap',R.hrR,1);
+ cov('Extinguisher coverage','exGap',R.extR,1);
+ cov('Alarm device coverage','alGap',R.alR,G.ceil);
+ {const miss=L.filter(v=>!M.els.some(e=>e.lvl===v.l&&e.t==='mcp'));rows.push({name:'Manual call point per level',st:miss.length?'fail':'pass',msg:miss.length?`Missing on ${miss.map(v=>v.name).join(', ')}.`:'Every level has a manual call point at the stair.'});}
+ {const need=['fip','firePump','fireTank','booster','valveSet'],miss=need.filter(k=>!M.els.some(e=>e.t===k));rows.push({name:'Fire plant and panel',st:miss.length?'fail':'pass',msg:miss.length?`Missing: ${miss.map(k=>T[k].label.toLowerCase()).join(', ')}.`:'Fire panel, pump set, tank, booster and sprinkler valves are all in the model.'});}
+ {const miss=L.filter(v=>!v.hv);rows.push({name:'Hydrant landing valve per level',st:miss.length?'fail':'pass',msg:miss.length?`Missing on ${miss.map(v=>v.name).join(', ')}.`:'Every level has a landing valve.'});}
+ {const w=L.reduce((m,v)=>v.lpd>m.lpd?v:m,L[0]);rows.push({name:'Lighting power density',st:w.lpd<=R.lpd?'pass':'fail',msg:`Highest ${w.name}: ${f2(w.lpd)} W/m² against ${R.lpd} W/m² (net area ${f2(area,0)} m²).`});}
+ {const w=L.reduce((m,v)=>v.sa<m.sa?v:m,L[0]);rows.push({name:'Supply air rate',st:w.sa>=R.sa?'pass':'fail',msg:`Lowest ${w.name}: ${f2(w.sa)} L/s·m² against ${R.sa} L/s·m².`});}
+ {const ids=L.flatMap(v=>v.unD.map(e=>e.id));rows.push({name:'Diffusers on ductwork',st:ids.length?'fail':'pass',msg:ids.length?`${ids.length} diffusers are not under a supply duct.`:'Every diffuser sits under a supply duct.',ids});}
+ cov('Emergency lighting coverage','emGap',R.emR,G.ceil);
+ {const miss=L.filter(v=>!M.els.some(e=>e.lvl===v.l&&e.t==='exGrille'));rows.push({name:'Toilet exhaust per level',st:miss.length?'fail':'pass',msg:miss.length?`No toilet exhaust on ${miss.map(v=>v.name).join(', ')}.`:'Every level has toilet exhaust ducted to the exhaust riser.'});}
+ {const miss=L.filter(v=>!M.els.some(e=>e.lvl===v.l&&e.t==='fdRack'));rows.push({name:'Floor distributor per level',st:miss.length?'fail':'pass',msg:miss.length?`Missing on ${miss.map(v=>v.name).join(', ')}.`:'Every level has a communications floor distributor.'});}
+ {const need=['sub','conduit','msb','trayRiser',...(G.plant?['gen']:[])],miss=need.filter(k=>!M.els.some(e=>e.t===k));rows.push({name:'Electrical supply chain',st:miss.length?'fail':'pass',msg:miss.length?`Missing: ${miss.map(k=>T[k].label.toLowerCase()).join(', ')}.`:`Substation, consumer mains, main switchboard and riser are in place${G.plant?', with standby generator':''}.`});}
+ {const miss=L.filter(v=>!v.db);rows.push({name:'Distribution board per level',st:miss.length?'fail':'pass',msg:miss.length?`Missing on ${miss.map(v=>v.name).join(', ')}.`:'Every level has a distribution board.'});}
+ {const fx=M.els.filter(e=>e.t==='wc'||e.t==='basin'),dr=k=>M.els.filter(e=>e.t===k&&T[e.t].kind==='run'&&Math.hypot(e.x2-e.x,e.y2-e.y)<.01&&Math.abs(e.h2-e.h)>.05);
+  const cw=dr('cwPipe'),hw=dr('hwPipe'),dn=[...dr('sanPipe'),...dr('wastePipe')].map(e=>[e,aabb(e)]),near=(f,ds)=>ds.some(d=>d.lvl===f.lvl&&Math.hypot(d.x-f.x,d.y-f.y)<=R.conn+.1);
+  const dry=fx.filter(f=>!near(f,cw)||(f.t==='basin'&&!near(f,hw))).map(e=>e.id);
+  rows.push({name:'Fixtures on water supply',st:dry.length?'fail':'pass',msg:!fx.length?'No sanitary fixtures in the model.':dry.length?`${dry.length} of ${fx.length} fixtures have no cold water drop${dry.length&&fx.some(f=>f.t==='basin')?' (or hot water to basins)':''} within ${f2(R.conn+.1)} m.`:`All ${fx.length} fixtures have cold water, and basins hot water, dropped to them.`,ids:dry});
+  const und=fx.filter(f=>{const E=LV[f.lvl].e;return!dn.some(([d,b])=>Math.hypot(d.x-f.x,d.y-f.y)<=R.conn+.1&&b[2]<E-.1&&b[5]>=E-.02);}).map(e=>e.id);
+  rows.push({name:'Fixtures drained',st:und.length?'fail':'pass',msg:!fx.length?'No sanitary fixtures in the model.':und.length?`${und.length} of ${fx.length} fixtures have no drain through the floor below them.`:`All ${fx.length} fixtures drain through the slab to a graded branch.`,ids:und});
+  const runs=M.els.filter(e=>(e.t==='sanPipe'||e.t==='wastePipe')&&Math.hypot(e.x2-e.x,e.y2-e.y)>.05),flatR=runs.filter(e=>Math.abs(e.h-e.h2)/Math.hypot(e.x2-e.x,e.y2-e.y)*100<R.fall-.01).map(e=>e.id);
+  rows.push({name:'Sanitary drain falls',st:flatR.length?'fail':'pass',msg:!runs.length?'No graded sanitary drains in the model.':flatR.length?`${flatR.length} of ${runs.length} drain lengths fall less than ${R.fall}%.`:`All ${runs.length} drain lengths fall at ${R.fall}% or more.`,ids:flatR});}
+ {const cl=clashRun({pen:false,same:false});rows.push({name:'Hard clashes',st:cl.length?'fail':'pass',msg:cl.length?`${cl.length} hard clashes between disciplines or with structure.`:'No hard clashes between disciplines or with structure.',ids:[...new Set(cl.slice(0,80).flatMap(c=>[c.a,c.b]))],pts:cl.map(c=>c.c)});}
+ return rows;}
+function showMarks(pts,color=0xef4444){for(const o of marks.children.slice()){marks.remove(o);o.geometry.dispose();o.material.dispose();}
+ if(pts&&pts.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts.flatMap(p=>[p[0],p[2],-p[1]]),3));
+  const m=new THREE.Points(g,new THREE.PointsMaterial({color,size:7,sizeAttenuation:false,depthTest:false,transparent:true,opacity:.9}));m.renderOrder=25;marks.add(m);}req();}
+
+/* ---------------- UI: panels ---------------- */
+const PDEF=[['Massing',[['shape','Footprint','',{opts:[['rect','Rectangle'],['L','L-shape'],['court','Courtyard']]}],['W','Width X','m'],['D','Depth Y','m'],['N','Storeys above ground',''],['f2fG','Ground floor to floor','m'],['f2f','Typical floor to floor','m']]],
+ ['Structure and core',[['slab','Slab thickness','m'],['beam','Band beam depth','m'],['gx','Column grid X (target)','m'],['gy','Column grid Y (target)','m'],['coreW','Core width','m'],['coreD','Core depth','m'],['coreX','Core centre X','m'],['coreY','Core centre Y','m'],['plant','Roof plant','',{chk:1}]]],
+ ['Services layout rules',[['ceil','Ceiling height','m'],['sprS','Sprinkler spacing','m'],['detS','Smoke detector spacing','m'],['ltS','Light spacing','m'],['ltW','Light load','W'],['difS','Diffuser spacing','m'],['difQ','Diffuser airflow','L/s']]]];
+const LIM={W:[10,300],D:[8,300],N:[1,60],f2fG:[2.8,9],f2f:[2.8,9],slab:[.1,1],beam:[0,1.5],gx:[3,20],gy:[3,20],coreW:[10,40],coreD:[6,30],coreX:[-150,150],coreY:[-150,150],ceil:[2.1,6],sprS:[1.5,6],detS:[3,15],ltS:[1.2,8],ltW:[1,200],difS:[1.8,10],difQ:[5,1000]};
+function field([k,l,u,o]){const id='p-'+k;
+ if(o?.opts)return`<label for="${id}">${l}</label><select id="${id}" data-p="${k}">${o.opts.map(([v,n])=>`<option value="${v}"${P[k]===v?' selected':''}>${n}</option>`).join('')}</select>`;
+ if(o?.chk)return`<label for="${id}">${l}</label><input type="checkbox" id="${id}" data-p="${k}"${P[k]?' checked':''}>`;
+ return`<label for="${id}">${l}${u?` <small>${u}</small>`:''}</label><input class="in" type="number" step="any" inputmode="decimal" id="${id}" data-p="${k}" value="${P[k]}">`;}
+function buildForm(){$('#bform').innerHTML=PDEF.map(([h,fs])=>`<h4>${h}</h4><div class="fg">${fs.map(field).join('')}</div>`).join('');pendNote();}
+function pendNote(){$('#pend').classList.toggle('on',MASS.some(k=>P[k]!==G[k]));}
+function setP(k,v){if(k==='shape'){if(!SHAPE_DEF[v])return false;P.shape=v;Object.assign(P,SHAPE_DEF[v]);return true;}
+ if(k==='plant'){P.plant=v===true||v==='on'||v==='1'||v==='true';return true;}
+ let n=parseFloat(v);if(!isFinite(n))return false;const [a,b]=LIM[k]||[-1e9,1e9];n=Math.max(a,Math.min(b,n));if(k==='N')n=Math.round(n);P[k]=rd(n);return true;}
+$('#bform').addEventListener('change',ev=>{const k=ev.target.dataset.p;if(!k)return;const v=ev.target.type==='checkbox'?ev.target.checked:ev.target.value;
+ if(setP(k,v)){log(`set ${k} ${P[k]}`,'c');if(k==='shape')buildForm();else if(ev.target.type!=='checkbox')ev.target.value=P[k];}else ev.target.value=P[k];pendNote();save();});
+const RDEF=[['sprR','Max distance to a sprinkler','m'],['sprA','Max floor area per sprinkler','m²'],['sprMin','Min sprinkler spacing','m'],['detR','Smoke detector coverage radius','m'],['hrR','Hose reel coverage radius','m'],['lpd','Max lighting power density','W/m²'],['sa','Min supply air rate','L/s·m²'],['conn','Device to pipe or duct tolerance','m'],['fall','Min sanitary drain fall','%'],['extR','Extinguisher reach radius','m'],['alR','Alarm device coverage radius','m'],['emR','Emergency light coverage radius','m']];
+function buildRForm(){$('#rform').innerHTML=RDEF.map(([k,l,u])=>`<label for="r-${k}">${l} <small>${u}</small></label><input class="in" type="number" step="any" inputmode="decimal" id="r-${k}" data-r="${k}" value="${R[k]}">`).join('');}
+$('#rform').addEventListener('change',ev=>{const k=ev.target.dataset.r,n=parseFloat(ev.target.value);if(!k)return;if(isFinite(n)&&n>=0){R[k]=n;save();}ev.target.value=R[k];});
+
+function renderLib(){const order=['arch','struct','ceil','fire','hyd','mech','elec'];
+ $('#libList').innerHTML=order.map(d=>`<h4><i class="sw" style="background:${DISC[d].c}"></i>${DISC[d].n}</h4><div class="lib">${Object.values(T).filter(t=>t.disc===d).map(t=>`<button data-t="${t.key}" title="${esc(t.label)} (${t.key})"><i class="sw" style="background:${t.color}"></i><span>${esc(t.label)}</span><em>${t.vert?'riser':t.kind==='run'?'draw':'place'}</em></button>`).join('')}</div>`).join('');}
+$('#libList').addEventListener('click',ev=>{const b=ev.target.closest('button[data-t]');if(!b)return;const t=T[b.dataset.t];
+ if(S.ttype===t.key){setTool('select');return;}setSel([]);setTool(t.kind==='run'&&!t.vert?'draw':'place',t.key);if(innerWidth<=1100)$('#left').classList.remove('open');});
+function renderLayers(){const cnt={};for(const e of M.els){const d=T[e.t].disc;cnt[d]=(cnt[d]||0)+1;}if(S.viewer)renderVServ();
+ $('#layerList').innerHTML=Object.entries(DISC).map(([k,d])=>`<label class="chk"><input type="checkbox" data-l="${k}"${S.vis[k]?' checked':''}><i class="sw" style="background:${d.c}"></i>${d.n}<small>${(cnt[k]||0).toLocaleString()}</small></label>`).join('');}
+$('#layerList').addEventListener('change',ev=>{const k=ev.target.dataset.l;if(!k)return;S.vis[k]=ev.target.checked?1:0;updVis();log(`${ev.target.checked?'show':'hide'} ${k}`,'c');});
+$('#cXray').addEventListener('change',ev=>setXray(ev.target.checked));
+$('#cGrid').addEventListener('change',ev=>{S.grid=ev.target.checked;drawAnno();});
+function setXray(on){S.xray=on;$('#cXray').checked=on;for(const m of MAT.values())if(m.userData.arch)xrayMat(m,on);req();}
+
+const FIELDS={obj:[['x','X'],['y','Y'],['h','Base above floor'],['w','Width'],['d','Depth'],['hgt','Height'],['rot','Rotation °']],
+ round:[['x','Start X'],['y','Start Y'],['h','Start height'],['x2','End X'],['y2','End Y'],['h2','End height'],['w','Diameter']],
+ rect:[['x','Start X'],['y','Start Y'],['h','Start height'],['x2','End X'],['y2','End Y'],['h2','End height'],['w','Width'],['hgt','Depth']],
+ wall:[['x','Start X'],['y','Start Y'],['x2','End X'],['y2','End Y'],['h','Base above floor'],['hgt','Height'],['w','Thickness']]};
+const lvlOpts=sel=>LV.map(L=>`<option value="${L.i}"${L.i===sel?' selected':''}>${L.name}</option>`).join('');
+function renderProps(){const box=$('#R-props'),n=S.sel.length;
+ if(!n){box.innerHTML=`<div class="empty"><b>Nothing selected</b>Click an element in the model, or pick a type in the Library to place or draw one.</div>
+  <h4>Quick start</h4><ol class="note" style="padding-left:18px;margin-top:0"><li>Set the massing in Building and generate.</li><li>Pick a level and switch to Plan to work floor by floor.</li><li>Select and drag, nudge with arrow keys, or edit values here.</li><li>Run the design review and clash detection, then fix what fails.</li></ol>`;return;}
+ if(n>1){const by={};selEls().forEach(e=>by[e.t]=(by[e.t]||0)+1);
+  box.innerHTML=`<div class="ttl"><b>${n} elements selected</b></div><div class="kv">${Object.entries(by).map(([k,c])=>`<dt>${esc(T[k].label)}</dt><dd>${c}</dd>`).join('')}</div>
+  <h4>Set height above floor</h4><div class="row"><input class="in" id="mH" type="number" step="any" style="flex:1" placeholder="m"><button class="btn" data-act="mh">Apply</button></div>
+  ${actions()}`;return;}
+ const e=byId.get(S.sel[0]);if(!e)return;const t=T[e.t],grp=t.kind==='obj'?'obj':isWallT(t)?'wall':t.prof==='round'?'round':'rect';
+ const fs=FIELDS[grp].slice();if(t.load)fs.push(['load','Load W']);if(t.flow)fs.push(['q','Airflow L/s']);const E=LV[e.lvl].e,b=aabb(e);
+ box.innerHTML=`<div class="ttl"><i class="sw" style="background:${t.color};width:14px;height:14px"></i><b>${esc(t.label)}</b><span class="chip ${e.auto?'':'man'}">${e.auto?'auto':'manual'}</span></div>
+ <div class="note" style="margin-top:0">#${e.id} · ${DISC[t.disc].n} · type <code>${t.key}</code></div>
+ <h4>Placement <small>metres, relative to level</small></h4>
+ <div class="fg"><label for="pp-lvl">Level</label><select id="pp-lvl" data-k="lvl">${lvlOpts(e.lvl)}</select>
+ ${fs.map(([k,l])=>`<label for="pp-${k}">${l}</label><input class="in" type="number" step="any" inputmode="decimal" id="pp-${k}" data-k="${k}" value="${e[k]??0}">`).join('')}
+ <label for="pp-tag">Tag</label><input class="in" id="pp-tag" data-k="tag" value="${esc(e.tag||'')}" placeholder="e.g. SA-03-01">
+ </div>
+ <dl class="kv">${t.kind==='run'?`<dt>Length</dt><dd>${f2(runLen(e))} m</dd>`:''}<dt>Bottom RL</dt><dd>${f2(b[2],3)}</dd><dt>Top RL</dt><dd>${f2(b[5],3)}</dd><dt>Level FFL</dt><dd>${f2(E,3)}</dd>${isFinite(bb(e.lvl))&&e.lvl<G.N?`<dt>Beam soffit</dt><dd>${f2(E+bb(e.lvl),3)}</dd>`:''}</dl>
+ <label for="pp-note" class="note">Notes</label><textarea class="in" id="pp-note" data-k="note" style="min-height:54px;font-family:inherit">${esc(e.note||'')}</textarea>
+ ${actions()}`;}
+function actions(){return`<h4>Actions</h4><div class="g2"><button class="btn" data-act="zoom">Zoom to</button><button class="btn" data-act="dup">Duplicate</button>
+ <button class="btn" data-act="rot">Rotate 90°</button><button class="btn" data-act="similar">Select same type</button></div>
+ <h4>Copy to levels</h4><div class="row" style="align-items:center"><select id="cFrom" aria-label="From level">${lvlOpts(Math.min(1,G.N))}</select><span>to</span><select id="cTo" aria-label="To level">${lvlOpts(Math.max(0,G.N-1))}</select><button class="btn" data-act="copy">Copy</button></div>
+ <button class="btn d w" data-act="del" style="margin-top:12px">Delete</button>`;}
+$('#R-props').addEventListener('change',ev=>{const k=ev.target.dataset.k;if(!k)return;setProp(k,ev.target.value);log(`prop ${k} ${ev.target.value}`,'c');renderProps();});
+$('#R-props').addEventListener('click',ev=>{const a=ev.target.closest('[data-act]')?.dataset.act;if(!a)return;
+ if(a==='zoom')zoomTo(S.sel);else if(a==='dup')dupSel();else if(a==='rot')rotSel(90);else if(a==='del')delSel();
+ else if(a==='similar'){const e=byId.get(S.sel[0]);const ids=M.els.filter(x=>x.t===e.t&&(ev.shiftKey||x.lvl===e.lvl)).map(x=>x.id);setSel(ids);log(`sel type ${e.t} → ${ids.length}`,'c');}
+ else if(a==='copy'){const f=+$('#cFrom').value,t=+$('#cTo').value,ls=[];for(let l=Math.min(f,t);l<=Math.max(f,t);l++)ls.push(l);copyToLevels(ls);}
+ else if(a==='mh'){const v=$('#mH').value;if(v!==''){const n=parseFloat(v);if(isFinite(n)){snapUndo();for(const e of selEls()){const d=n-e.h;e.h=rd(n);if(T[e.t].kind==='run')e.h2=isWallT(T[e.t])?e.h:rd(e.h2+d);e.auto=false;refresh(e);}attachGizmo();save();log(`prop h ${n} (${S.sel.length})`,'c');}}}});
+
+function renderReview(){const rows=S.review;if(!rows.length){$('#revOut').innerHTML='';return;}
+ const c={pass:0,warn:0,fail:0};rows.forEach(r=>c[r.st]++);
+ $('#revOut').innerHTML=`<div class="row" style="margin-bottom:8px"><span class="chip pass">${c.pass} pass</span><span class="chip warn">${c.warn} warn</span><span class="chip fail">${c.fail} fail</span></div>`+
+ rows.map((r,i)=>`<button class="rv" data-ri="${i}"><b>${esc(r.name)}</b><span class="chip ${r.st}">${r.st}</span><span>${esc(r.msg)}${r.ids?.length||r.pts?.length?' Click to show.':''}</span></button>`).join('');}
+$('#revOut').addEventListener('click',ev=>{const b=ev.target.closest('[data-ri]');if(!b)return;const r=S.review[+b.dataset.ri];showMarks(r.pts||[],r.name==='Hard clashes'?0xe0115f:0xef4444);
+ if(r.ids?.length){setSel(r.ids);showTab('R','review');zoomTo(r.ids.slice(0,40));}});
+const colOf=(e,k)=>k==='pen'?'pen':ARCH.has(T[e.t].disc)?'str':T[e.t].disc;
+/* Which matrix cells (row service, column) a clash belongs to. */
+function cells(c){const a=byId.get(c.a),b=byId.get(c.b);if(!a||!b)return[];const out=[];
+ for(const[x,y]of[[a,b],[b,a]]){const d=T[x.t].disc;if(SERV.includes(d)&&(S.cs.scope==='all'||d===S.cs.scope)){const col=colOf(y,c.k);if(!out.some(o=>o[0]===d&&o[1]===col))out.push([d,col]);}}return out;}
+function renderClash(){const cl=S.clashes;if(!cl.length){$('#clashOut').innerHTML=S.clashRan?`<p class="note">No clashes for ${esc(scopeName(S.cs.scope).toLowerCase())} with these settings.</p>`:'';return;}
+ const rows=S.cs.scope==='all'?SERV:[S.cs.scope],cols=[['str','Struct'],...SERV.map(d=>[d,DISC[d].n.slice(0,4)]),...(S.cs.pen?[['pen','Pen.']]:[])],m={};
+ cl.forEach(c=>cells(c).forEach(([r,k])=>{m[r+'|'+k]=(m[r+'|'+k]||0)+1;}));
+ const hard=cl.filter(c=>c.k==='hard').length;
+ const list=S.cfil?cl.map((c,i)=>[c,i]).filter(([c])=>cells(c).some(([r,k])=>r+'|'+k===S.cfil)):cl.map((c,i)=>[c,i]);
+ $('#clashOut').innerHTML=`<div class="row" style="margin-bottom:4px"><span class="chip ${hard?'fail':'pass'}">${hard} hard</span>${S.cs.pen?`<span class="chip">${cl.length-hard} penetrations</span>`:''}<span class="chip">${esc(scopeName(S.cs.scope))}</span></div>
+ <div class="scroll"><table class="mx"><thead><tr><th></th>${cols.map(([,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><th style="text-align:left"><i class="sw" style="background:${DISC[r].c}"></i> ${DISC[r].n}</th>${cols.map(([k])=>{const n=m[r+'|'+k]||0,key=r+'|'+k;return n?`<td><button data-cf="${key}" class="${k==='pen'?'':'hot'} ${S.cfil===key?'sel':''}" title="Show these clashes">${n}</button></td>`:`<td class="na">·</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>
+ ${S.cfil?`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><small>Showing ${list.length} of ${cl.length}</small><button class="btn" data-cf="">Show all</button></div>`:'<p class="note" style="margin:0 0 6px">Tap a number to filter the list.</p>'}`+
+ list.slice(0,250).map(([c,i])=>{const a=byId.get(c.a),b=byId.get(c.b);if(!a||!b)return'';return`<button class="cl" data-ci="${i}"><b>${esc(T[a.t].label)} × ${esc(T[b.t].label)}</b><small>${c.k==='hard'?'Hard clash':'Penetration'} · ${LV[c.l]?.name} · x ${f2(c.c[0],1)}, y ${f2(c.c[1],1)}, RL ${f2(c.c[2],2)}</small></button>`;}).join('')+(list.length>250?`<p class="note">Showing 250 of ${list.length}.</p>`:'');}
+$('#clashOut').addEventListener('click',ev=>{const f=ev.target.closest('[data-cf]');if(f){S.cfil=f.dataset.cf||null;renderClash();return;}
+ const b=ev.target.closest('[data-ci]');if(!b)return;const c=S.clashes[+b.dataset.ci];$$('.cl.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ setLevel(c.l,true);setSel([c.a,c.b],false,true);if(!S.viewer)showTab('R','review');showMarks([c.c],0xe0115f);zoomTo([c.a,c.b]);});
+function sched(){const rows=new Map();for(const e of M.els){const r=rows.get(e.t)||{n:0,len:0};r.n++;if(T[e.t].kind==='run')r.len+=runLen(e);rows.set(e.t,r);}return rows;}
+function renderSched(){const box=$('#R-sched');if(!M.els.length){box.innerHTML='<div class="empty"><b>No model yet</b>Generate a building first.</div>';return;}
+ const rows=sched(),N=G.N,area=nla(),sum=k=>M.els.filter(e=>e.t===k),W=sum('light').reduce((s,e)=>s+(+e.load||0),0),Q=sum('diffuser').reduce((s,e)=>s+(+e.q||0),0);
+ const byD=Object.keys(DISC).filter(d=>!ARCH.has(d)).map(d=>[d,[...rows].filter(([k])=>T[k].disc===d&&T[k].kind==='run').reduce((s,[,r])=>s+r.len,0)]);
+ box.innerHTML=`<div class="kpis"><div class="kpi"><small>Gross floor area</small><b>${Math.round(gfa()*N).toLocaleString()} m²</b></div><div class="kpi"><small>Net area per floor</small><b>${Math.round(area).toLocaleString()} m²</b></div>
+ <div class="kpi"><small>Height to roof</small><b>${f2(LV[N].e,1)} m</b></div><div class="kpi"><small>Storeys</small><b>${N}</b></div>
+ <div class="kpi"><small>Lighting load</small><b>${f2(W/1000,1)} kW</b></div><div class="kpi"><small>Supply air</small><b>${f2(Q/1000,1)} m³/s</b></div></div>
+ <h4>Linear services by discipline</h4><dl class="kv">${byD.map(([d,l])=>`<dt><i class="sw" style="background:${DISC[d].c}"></i> ${DISC[d].n}</dt><dd>${Math.round(l).toLocaleString()} m</dd>`).join('')}</dl>
+ <div class="row" style="justify-content:space-between;align-items:center"><h4 style="margin:12px 0 8px">Element schedule</h4><button class="btn" id="bCsv">Copy CSV</button></div>
+ <div class="scroll"><table><thead><tr><th>Type</th><th style="text-align:right">Count</th><th style="text-align:right">Length m</th></tr></thead><tbody>
+ ${Object.keys(DISC).map(d=>[...rows].filter(([k])=>T[k].disc===d).map(([k,r])=>`<tr><td><i class="sw" style="background:${T[k].color}"></i> ${esc(T[k].label)}</td><td class="n">${r.n.toLocaleString()}</td><td class="n">${T[k].kind==='run'?f2(r.len,1):''}</td></tr>`).join('')).join('')}
+ </tbody></table></div>`;}
+$('#R-sched').addEventListener('click',ev=>{if(ev.target.id!=='bCsv')return;const rows=sched(),csv=['discipline,type,key,count,length_m',...[...rows].map(([k,r])=>`${DISC[T[k].disc].n},${T[k].label},${k},${r.n},${T[k].kind==='run'?f2(r.len,2):''}`)].join('\n');copy(csv,'Schedule CSV');});
+
+function showTab(side,tab){$$(`.tabs[data-for="${side}"] button`).forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));$$(`#${side==='L'?'left':'right'} .pane`).forEach(p=>p.classList.toggle('on',p.id===`${side}-${tab}`));if(tab==='sched')renderSched();}
+$$('.tabs').forEach(n=>n.addEventListener('click',ev=>{const b=ev.target.closest('button[data-tab]');if(b)showTab(n.dataset.for,b.dataset.tab);}));
+async function copy(txt,what){try{await navigator.clipboard.writeText(txt);log(`${what} copied to the clipboard (${(txt.length/1024).toFixed(0)} KB)`,'ok');}catch(e){log(`Clipboard refused. Use the terminal command export after allowing clipboard access.`,'er');}}
+
+/* ---------------- Header controls ---------------- */
+function fillLevels(){const o=LV.slice().reverse().map(L=>`<option value="${L.i}"${L.i===S.lvl?' selected':''}>${L.name}  ·  +${f2(L.e,2)}</option>`).join('');$('#lvlSel').innerHTML=o;$('#vLvl').innerHTML=o;}
+function setLevel(l,quiet){l=Math.max(0,Math.min(G.N,l));if(l===S.lvl&&quiet)return;S.lvl=l;$('#lvlSel').value=l;$('#vLvl').value=l;updVis();updClip();drawAnno();if(S.view==='plan'){const y=LV[l].e;ocP.target.y=y;camP.position.y=y+600;ocP.update();}hint();if(!quiet)log(`level ${LV[l].name}`,'c');}
+function setMode(m){S.mode=m;$('#modeSel').value=m;updVis();updClip();if(S.viewer)renderVServ();}
+function setView(v){S.view=v;cam=v==='plan'?camP:cam3;oc3.enabled=v==='3d';ocP.enabled=v==='plan';tc.camera=cam;tc.showY=v==='3d';
+ $$('#viewSeg button,#vView button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#modeSel').disabled=v==='plan';updVis();updClip();drawAnno();if(v==='plan'){setOrtho();fit();}hint();req();}
+$('#viewSeg').addEventListener('click',ev=>{const b=ev.target.closest('button[data-v]');if(b){setView(b.dataset.v);log(`view ${b.dataset.v}`,'c');}});
+$('#lvlSel').addEventListener('change',ev=>setLevel(+ev.target.value));
+$('#modeSel').addEventListener('change',ev=>{setMode(ev.target.value);log(`mode ${ev.target.value}`,'c');});
+$('#bUndo').onclick=undo;$('#bRedo').onclick=redo;$('#bFit').onclick=()=>fit();$('#bSel').onclick=()=>setTool('select');
+$('#bOrtho').onclick=()=>{S.ortho=!S.ortho;$('#bOrtho').classList.toggle('on',S.ortho);};
+$('#snapSel').onchange=ev=>{S.snap=+ev.target.value;applySnap();};
+$('#bTheme').onclick=()=>{const r=document.documentElement,n=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem('bss-theme',n);}catch(e){}};
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+function applyTheme(){scene.background=new THREE.Color(css('--vp')||'#e8ecf1');lineMat.color.set(css('--edge')||'#59616e');mullMat.color.set(document.documentElement.dataset.theme==='dark'?0x94a3b8:0x334155);drawAnno();req();}
+$('#bLeft').onclick=()=>{$('#right').classList.remove('open');$('#left').classList.toggle('open');};
+$('#bRight').onclick=()=>{$('#left').classList.remove('open');$('#right').classList.toggle('open');};
+$('#bTerm').onclick=()=>{const t=$('#term');t.classList.toggle('min');$('#bTerm').textContent=t.classList.contains('min')?'show':'hide';};
+$('#gAll').onclick=()=>gen('all');
+$$('[data-gen]').forEach(b=>b.onclick=()=>gen(b.dataset.gen));
+$('#bReview').onclick=()=>{S.review=review();renderReview();const f=S.review.filter(r=>r.st==='fail').length;log(`check: ${S.review.length-f} of ${S.review.length} criteria pass or warn, ${f} fail`,f?'wn':'ok');};
+$('#bMarks').onclick=()=>showMarks([]);
+$('#bClash').onclick=()=>{S.clashRan=1;doClash();};
+$('#scope').addEventListener('click',ev=>{const b=ev.target.closest('[data-sc]');if(!b)return;S.cs.scope=b.dataset.sc;readClashOpt();renderScope();if(S.clashRan)doClash();});
+$('#cIso').addEventListener('change',ev=>{S.cs.iso=ev.target.checked;if(!ev.target.checked)isolate('all');else if(S.clashRan)doClash(true);});
+$('#bExport').onclick=()=>copy(JSON.stringify({v:1,P,G,R,M}),'Model JSON');
+$('#fImport').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{loadModel(JSON.parse(await f.text()));}catch(e){log(`Could not read ${f.name}: ${e.message}`,'er');}ev.target.value='';};
+$('#bImport').onclick=()=>{try{loadModel(JSON.parse($('#tImport').value));}catch(e){log(`That text is not valid model JSON: ${e.message}`,'er');}};
+$('#bReset').onclick=()=>{snapUndo();P={...DEF_P};R={...DEF_R};buildForm();buildRForm();gen('all',true);log('reset to the default building (Undo restores the previous model)','ok');};
+
+function loadModel(o){if(!o?.M?.els||!Array.isArray(o.M.els))throw new Error('missing M.els');
+ const els=o.M.els.filter(e=>e&&T[e.t]&&typeof e.x==='number'&&typeof e.lvl==='number');snapUndo();
+ P={...DEF_P,...(o.P||{})};G={...DEF_P,...(o.G||o.P||{})};R={...DEF_R,...(o.R||{})};
+ M={els,nextId:Math.max(o.M.nextId||1,...els.map(e=>e.id+1),1)};derive();buildForm();buildRForm();rebuildAll();fillLevels();drawAnno();updClip();setOrtho();fit(true);save();renderSched();
+ log(`loaded model: ${els.length} elements, ${G.N} storeys`,'ok');}
+
+function gen(w,noUndo){if(!noUndo)snapUndo();const t0=performance.now();
+ if(w==='all'||w==='arch'){G={...P};derive();genArch();}else RULES.forEach(k=>G[k]=P[k]);
+ if(w==='all'||w==='services'){genMech();genFire();genElec();genHyd();}else if(GENS[w])GENS[w]();
+ idx();S.sel=[];rebuildAll();fillLevels();drawAnno();updClip();if(w==='all'||w==='arch'){setOrtho();fit(true);}pendNote();save();renderSched();showMarks([]);S.clashes=[];S.clashRan=0;renderClash();S.review=[];renderReview();
+ const cnt=d=>M.els.filter(e=>T[e.t].disc===d).length;
+ log(`gen ${w}: ${M.els.length.toLocaleString()} elements (fire ${cnt('fire')}, hyd ${cnt('hyd')}, mech ${cnt('mech')}, elec ${cnt('elec')}) in ${Math.round(performance.now()-t0)} ms`,'ok');}
+
+/* ---------------- Keyboard ---------------- */
+addEventListener('keydown',ev=>{const tg=ev.target,typing=tg.matches?.('input,textarea,select');const k=ev.key;
+ if(typing){if(k==='Escape')tg.blur();return;}
+ if(S.viewer){if(k==='Escape'&&S.sel.length)setSel([]);else if(k==='PageUp')setLevel(S.lvl+1);else if(k==='PageDown')setLevel(S.lvl-1);else if(k==='f'||k==='F')S.sel.length?zoomTo(S.sel):fit();return;}
+ const mod=ev.ctrlKey||ev.metaKey;
+ if(mod&&k.toLowerCase()==='z'){ev.preventDefault();ev.shiftKey?redo():undo();return;}
+ if(mod&&k.toLowerCase()==='y'){ev.preventDefault();redo();return;}
+ if(mod&&k.toLowerCase()==='d'){ev.preventDefault();dupSel();return;}
+ if(mod)return;
+ if(k==='Escape'){if(S.tool==='draw'&&S.draw)endDraw();else if(S.tool!=='select')setTool('select');else if(S.sel.length)setSel([]);return;}
+ if(k==='Delete'||k==='Backspace'){if(S.sel.length){ev.preventDefault();delSel();}return;}
+ if(k==='/'||k==='`'){ev.preventDefault();$('#term').classList.remove('min');$('#tin').focus();return;}
+ if(k==='PageUp'){ev.preventDefault();setLevel(S.lvl+1);return;}
+ if(k==='PageDown'){ev.preventDefault();setLevel(S.lvl-1);return;}
+ if(k==='f'||k==='F'){S.sel.length?zoomTo(S.sel):fit();return;}
+ if(k==='r'||k==='R'){if(S.sel.length)rotSel(90);return;}
+ const st=(S.snap||.1)*(ev.shiftKey?10:1),arr={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,st],ArrowDown:[0,-st]}[k];
+ if(arr&&S.sel.length){ev.preventDefault();moveSel(arr[0],arr[1]);}});
+
+/* ---------------- Terminal ---------------- */
+const tlog=$('#tlog');
+function log(msg,c=''){const d=document.createElement('div');if(c)d.className=c;d.textContent=msg;tlog.append(d);while(tlog.childElementCount>500)tlog.firstChild.remove();tlog.scrollTop=tlog.scrollHeight;}
+const hist=[];let hi=0;
+const typeKey=s=>Object.keys(T).find(k=>k.toLowerCase()===String(s||'').toLowerCase());
+function parseLvl(s){if(s==null)return null;s=String(s).toUpperCase();if(s==='GF'||s==='G')return 0;if(s==='RF'||s==='ROOF')return G.N;const m=s.match(/^L?(\d+)$/);if(m){const n=+m[1];return n<=G.N?n:null;}return null;}
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null;};
+const HELP=`Commands (metres; x east, y north, heights above the level's floor):
+  gen all|arch|services|fire|hyd|mech|elec   generate or regenerate
+  set <param> <value>        building input, e.g. set N 12, set shape L (then gen)
+  params                     list building inputs
+  level GF|L03|RF|<n>        active level          mode all|below|only
+  view 3d|plan · fit · xray on|off · show|hide <arch|struct|ceil|fire|hyd|mech|elec>
+  types [disc]               element type keys
+  add <type> <x> <y> [h]     place an element or riser on the active level
+  draw <type> x1 y1 x2 y2 [h] draw a run (pipe, duct, tray, wall)
+  sel <id ...> | sel type <type> [all] | sel all <disc> | sel none
+  info                       describe the selection
+  move <dx> <dy> [dz] · moveto <x> <y> [h] · rot <deg> · dup [dx dy] · del
+  prop <key> <value>         x y h x2 y2 h2 w d hgt rot load q tag
+  copy <from>-<to>           copy selection to levels, e.g. copy 1-7
+  clear <disc>               delete every element of a discipline
+  list [type]                counts · sched  quantities
+  clash [all|fire|hyd|mech|elec] [pen] [same] [-struct] [-other] [iso]
+                             all services combined, or one service at a time
+  check                      design review · viewer  phone viewer (read-only)
+  undo · redo · export · reset · cls`;
+const CMDS={
+ help(){log(HELP,'mu');},
+ gen(a){const w=(a[0]||'all').toLowerCase();if(!['all','arch','services','fire','hyd','mech','elec'].includes(w))return log('gen all | arch | services | fire | hyd | mech | elec','er');gen(w);},
+ set(a){const k=MASS.concat(RULES,['ltW','difQ']).find(q=>q.toLowerCase()===String(a[0]||'').toLowerCase());if(!k||a[1]==null)return log('set <param> <value>. Type params for the list.','er');
+  if(!setP(k,a[1]))return log(`Bad value for ${k}`,'er');buildForm();save();log(`${k} = ${P[k]}${MASS.includes(k)?' (run gen all or gen arch to apply)':' (regenerate the discipline to apply)'}`,'ok');},
+ params(){log(PDEF.flatMap(([,fs])=>fs).map(([k,l,u])=>`  ${k.padEnd(6)} ${String(P[k]).padEnd(8)} ${l}${u?` (${u})`:''}`).join('\n'),'mu');},
+ level(a){const l=parseLvl(a[0]);if(l==null)return log(`Levels run GF, L01 … RF (${G.N}).`,'er');setLevel(l,true);log(`active level ${LV[l].name} at +${f2(LV[l].e,3)}`,'ok');},
+ mode(a){if(!['all','below','only'].includes(a[0]))return log('mode all | below | only','er');setMode(a[0]);},
+ view(a){if(!['3d','plan'].includes(a[0]))return log('view 3d | plan','er');setView(a[0]);},
+ fit(){fit();}, xray(a){setXray(a[0]!=='off');},
+ show(a){vis(a[0],1);}, hide(a){vis(a[0],0);},
+ types(a){const d=a[0];log(Object.values(T).filter(t=>!d||t.disc===d).map(t=>`  ${t.key.padEnd(10)} ${t.disc.padEnd(6)} ${t.vert?'riser':t.kind==='run'?'run  ':'place'}  ${t.label}`).join('\n'),'mu');},
+ add(a){const k=typeKey(a[0]),x=num(a[1]),y=num(a[2]);if(!k||x==null||y==null)return log('add <type> <x> <y> [h]. Type types for keys.','er');snapUndo();const e=newEl(k,S.lvl,x,y);if(a[3]!=null&&num(a[3])!=null&&!T[k].vert){e.h=num(a[3]);if(T[k].kind==='run')e.h2=e.h;}addEl(e);setSel([e.id]);save();log(`added ${T[k].label} #${e.id} on ${LV[S.lvl].name}`,'ok');},
+ draw(a){const k=typeKey(a[0]),v=a.slice(1,5).map(num);if(!k||T[k].kind!=='run'||v.some(q=>q==null))return log('draw <runType> x1 y1 x2 y2 [h]','er');snapUndo();const h=num(a[5])??T[k].hz(S.lvl);const e=mk(k,S.lvl,{x:v[0],y:v[1],x2:v[2],y2:v[3],h,h2:h,auto:false});addEl(e);setSel([e.id]);save();log(`drew ${T[k].label} #${e.id}, ${f2(runLen(e))} m`,'ok');},
+ sel(a){if(!a.length)return log(`${S.sel.length} selected${S.sel.length?': #'+S.sel.slice(0,20).join(' #'):''}`,'mu');
+  if(a[0]==='none')return setSel([]);
+  if(a[0]==='type'){const k=typeKey(a[1]);if(!k)return log('sel type <type> [all]','er');const ids=M.els.filter(e=>e.t===k&&(a[2]==='all'||e.lvl===S.lvl||isVert(e))).map(e=>e.id);setSel(ids);return log(`${ids.length} × ${T[k].label}`,'ok');}
+  if(a[0]==='all'){const d=a[1];const ids=M.els.filter(e=>(!d||T[e.t].disc===d)&&e.lvl===S.lvl).map(e=>e.id);setSel(ids);return log(`${ids.length} selected on ${LV[S.lvl].name}`,'ok');}
+  const ids=a.map(s=>parseInt(String(s).replace('#',''))).filter(id=>byId.has(id));if(!ids.length)return log('No such element id','er');setSel(ids);zoomTo(ids);log(`${ids.length} selected`,'ok');},
+ info(){const es=selEls();if(!es.length)return log('Nothing selected','wn');es.slice(0,12).forEach(e=>{const t=T[e.t];log(`#${e.id} ${t.label} [${t.key}] ${LV[e.lvl].name} ${e.auto?'auto':'manual'}  `+(t.kind==='obj'?`at (${e.x}, ${e.y}) h ${e.h}  ${e.w}×${e.d}×${e.hgt}${e.rot?` rot ${e.rot}`:''}`:`(${e.x}, ${e.y}, ${e.h}) → (${e.x2}, ${e.y2}, ${e.h2})  ${t.prof==='round'?'Ø'+e.w:e.w+'×'+e.hgt}  L ${f2(runLen(e))} m`)+(e.tag?`  tag ${e.tag}`:''),'mu');});if(es.length>12)log(`… and ${es.length-12} more`,'mu');},
+ move(a){const v=a.map(num);if(v[0]==null||v[1]==null)return log('move <dx> <dy> [dz]','er');moveSel(v[0],v[1],v[2]||0);log(`moved ${S.sel.length}`,'ok');},
+ moveto(a){const e=byId.get(S.sel[0]),x=num(a[0]),y=num(a[1]);if(!e||x==null||y==null)return log('Select an element, then moveto <x> <y> [h]','er');const p=T[e.t].kind==='obj'?[e.x,e.y]:[(e.x+e.x2)/2,(e.y+e.y2)/2];moveSel(x-p[0],y-p[1],num(a[2])!=null?num(a[2])-e.h:0);},
+ rot(a){rotSel(num(a[0])??90);}, dup(a){dupSel(num(a[0])??1,num(a[1])??1);}, del(){delSel();},
+ prop(a){if(!S.sel.length||a[0]==null||a[1]==null)return log('Select elements, then prop <key> <value>','er');setProp(a[0],a.slice(1).join(' '));renderProps();log(`set ${a[0]} on ${S.sel.length}`,'ok');},
+ copy(a){const s=String(a[0]||'');let ls=[];if(s==='all')ls=LV.filter(L=>L.i<G.N).map(L=>L.i);else{const m=s.split('-').map(parseLvl);if(m[0]==null)return log('copy <from>-<to> or copy all','er');const b=m[1]??m[0];for(let l=Math.min(m[0],b);l<=Math.max(m[0],b);l++)ls.push(l);}copyToLevels(ls);},
+ clear(a){const d=a[0];if(!DISC[d])return log('clear fire|hyd|mech|elec|arch|struct|ceil','er');snapUndo();const ids=M.els.filter(e=>T[e.t].disc===d).map(e=>e.id);removeIds(ids);setSel([]);save();log(`removed ${ids.length} ${DISC[d].n.toLowerCase()} elements`,'ok');},
+ list(a){const k=typeKey(a[0]);if(k){const es=M.els.filter(e=>e.t===k);return log(`${es.length} × ${T[k].label}: `+Object.entries(es.reduce((o,e)=>(o[LV[e.lvl].name]=(o[LV[e.lvl].name]||0)+1,o),{})).map(([l,n])=>`${l} ${n}`).join(', '),'mu');}
+  const c={};M.els.forEach(e=>{const d=T[e.t].disc;c[d]=(c[d]||0)+1;});log(Object.entries(c).map(([d,n])=>`  ${DISC[d].n.padEnd(13)} ${n}`).join('\n')+`\n  ${'Total'.padEnd(13)} ${M.els.length}`,'mu');},
+ sched(){const rows=sched();log([...rows].map(([k,r])=>`  ${T[k].label.padEnd(26)} ${String(r.n).padStart(6)}${T[k].kind==='run'?`  ${f2(r.len,1).padStart(9)} m`:''}`).join('\n'),'mu');},
+ clash(a){const sc=a.find(x=>x==='all'||SERV.includes(x))||'all';Object.assign(S.cs,{scope:sc,pen:a.includes('pen'),same:a.includes('same'),struct:!a.includes('-struct'),other:!a.includes('-other'),iso:a.includes('iso')});renderScope();S.clashRan=1;if(!S.viewer)showTab('R','review');const cl=doClash();cl.slice(0,8).forEach(c=>{const x=byId.get(c.a),y=byId.get(c.b);log(`  #${c.a} ${T[x.t].label} × #${c.b} ${T[y.t].label}  ${LV[c.l].name} (${f2(c.c[0],1)}, ${f2(c.c[1],1)})`,'mu');});if(cl.length>8)log(`  … ${cl.length-8} more in the Review panel`,'mu');},
+ check(){showTab('R','review');$('#bReview').click();S.review.forEach(r=>log(`  ${r.st.toUpperCase().padEnd(5)} ${r.name}: ${r.msg}`,r.st==='pass'?'ok':r.st==='warn'?'wn':'er'));},
+ undo(){undo();}, redo(){redo();}, export(){copy(JSON.stringify({v:1,P,G,R,M}),'Model JSON');}, reset(){$('#bReset').click();}, cls(){tlog.innerHTML='';},
+ viewer(a){setViewer(a[0]!=='off');},
+ isolate(a){const k=a[0]||'all';if(k!=='all'&&!SERV.includes(k))return log('isolate all|fire|hyd|mech|elec','er');isolate(k);log(`showing ${k==='all'?'all services':DISC[k].n+' only'}`,'ok');},
+ snap(a){const v=num(a[0]);if(v==null)return log('snap <metres>, 0 for none','er');S.snap=v;applySnap();$('#snapSel').value=[0,.05,.1,.25,.5,1].includes(v)?String(v):$('#snapSel').value;log(`snap ${v} m`,'ok');}};
+const ALIAS={ls:'list',rm:'del',delete:'del',remove:'del',select:'sel',h:'help','?':'help',lvl:'level',mv:'move',clear_all:'clear',schedule:'sched',review:'check',clashes:'clash',generate:'gen',place:'add'};
+function vis(d,on){if(!DISC[d])return log('show|hide arch|struct|ceil|fire|hyd|mech|elec','er');S.vis[d]=on;renderLayers();updVis();log(`${on?'showing':'hiding'} ${DISC[d].n}`,'ok');}
+function run(line){line=line.trim();if(!line)return;log('› '+line,'c');const[c0,...a]=line.split(/\s+/),c=ALIAS[c0.toLowerCase()]||c0.toLowerCase();
+ const f=CMDS[c];if(!f)return log(`Unknown command "${c0}". Type help.`,'er');try{f(a);}catch(e){log(`Error: ${e.message}`,'er');console.error(e);}}
+$('#tform').addEventListener('submit',ev=>{ev.preventDefault();const v=$('#tin').value;if(v.trim()){hist.push(v);hi=hist.length;}$('#tin').value='';run(v);});
+$('#tin').addEventListener('keydown',ev=>{if(ev.key==='ArrowUp'&&hist.length){ev.preventDefault();hi=Math.max(0,hi-1);$('#tin').value=hist[hi]||'';}else if(ev.key==='ArrowDown'){ev.preventDefault();hi=Math.min(hist.length,hi+1);$('#tin').value=hist[hi]||'';}});
+
+/* ---------------- Phone viewer ---------------- */
+function sheetTab(t){$$('.sh-tabs [data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===t));$$('.sh-body>section').forEach(x=>x.classList.toggle('on',x.id==='st-'+t));if($('#sheet').classList.contains('min')){$('#sheet').classList.remove('min');$('#shMin').textContent='▾';resize();}}
+function renderVServ(){if(!S.viewer)return;const cnt={};for(const e of M.els){const d=T[e.t].disc;cnt[d]=(cnt[d]||0)+1;}
+ const isoOn=k=>k==='all'?SERV.every(d=>S.vis[d]):SERV.every(d=>!!S.vis[d]===(d===k));
+ $('#st-serv').innerHTML=`<h4>Services</h4><div class="chips">${['all',...SERV].map(k=>`<button class="chip-t${isoOn(k)?' on':''}" data-iso="${k}">${k==='all'?'All combined':`<i class="sw" style="background:${DISC[k].c}"></i>${DISC[k].n} only`}</button>`).join('')}</div>
+ <h4>Layers</h4><div class="chips">${Object.entries(DISC).map(([k,d])=>`<button class="chip-t${S.vis[k]?' on':''}" data-vl="${k}"><i class="sw" style="background:${d.c}"></i>${d.n} <small>${(cnt[k]||0).toLocaleString()}</small></button>`).join('')}<button class="chip-t${S.xray?' on':''}" data-xr="1">X-ray</button></div>
+ <h4>Levels shown</h4><div class="chips">${[['all','All levels'],['below','Section at level'],['only','This level only']].map(([k,n])=>`<button class="chip-t${S.mode===k?' on':''}" data-md="${k}">${n}</button>`).join('')}</div>
+ <p class="note">Tap an element for details. One finger orbits, two fingers pan and zoom. The viewer is read-only; edit in the studio.</p>`;}
+$('#st-serv').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.iso){isolate(b.dataset.iso,false);}
+ else if(b.dataset.vl){S.vis[b.dataset.vl]=S.vis[b.dataset.vl]?0:1;renderLayers();updVis();}
+ else if(b.dataset.xr){setXray(!S.xray);renderVServ();}
+ else if(b.dataset.md){if(S.view==='plan')setView('3d');setMode(b.dataset.md);}});
+function renderInfo(){const b=$('#st-info');if(!b)return;const es=selEls();
+ if(!es.length){b.innerHTML='<div class="empty"><b>Nothing selected</b>Tap an element in the model, or a clash in the Clashes tab.</div>';return;}
+ b.innerHTML=es.slice(0,6).map(e=>{const t=T[e.t],bx=aabb(e);return`<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div class="ttl"><i class="sw" style="background:${t.color};width:14px;height:14px"></i><b>${esc(t.label)}</b><span class="chip">${DISC[t.disc].n}</span></div>
+ <dl class="kv"><dt>Level</dt><dd>${LV[e.lvl]?.name}</dd>${t.kind==='obj'?`<dt>Position</dt><dd>${f2(e.x)}, ${f2(e.y)}</dd><dt>Size</dt><dd>${f2(e.w)} × ${f2(e.d)} × ${f2(e.hgt)} m</dd>`:`<dt>From</dt><dd>${f2(e.x)}, ${f2(e.y)}</dd><dt>To</dt><dd>${f2(e.x2)}, ${f2(e.y2)}</dd><dt>${isWallT(t)?'Thickness × height':'Section'}</dt><dd>${t.prof==='round'?'Ø '+Math.round(e.w*1000)+' mm':Math.round(e.w*1000)+' × '+Math.round(e.hgt*1000)+' mm'}</dd><dt>Length</dt><dd>${f2(runLen(e))} m</dd>`}
+ <dt>Bottom RL</dt><dd>${f2(bx[2],3)}</dd><dt>Top RL</dt><dd>${f2(bx[5],3)}</dd>${e.tag?`<dt>Tag</dt><dd>${esc(e.tag)}</dd>`:''}<dt>ID</dt><dd>#${e.id}</dd></dl>${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>`;}).join('')+(es.length>6?`<p class="note">and ${es.length-6} more.</p>`:'')+
+ `<div class="g2" style="margin-top:10px"><button class="btn" data-vi="zoom">Zoom to</button><button class="btn" data-vi="clear">Clear</button></div>`;}
+$('#st-info').addEventListener('click',ev=>{const a=ev.target.closest('[data-vi]')?.dataset.vi;if(a==='zoom')zoomTo(S.sel);else if(a==='clear')setSel([]);});
+$('.sh-tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-st]');if(b)sheetTab(b.dataset.st);});
+$('#shMin').onclick=()=>{const m=$('#sheet').classList.toggle('min');$('#shMin').textContent=m?'▴':'▾';resize();};
+function setViewer(on){if(on===S.viewer)return;S.viewer=on;document.body.classList.toggle('viewer',on);$('#left').classList.remove('open');$('#right').classList.remove('open');
+ if(on){setTool('select');$('#st-clash').append($('#clashBox'));if(S.mode==='all'&&S.view==='3d')setMode('below');renderVServ();renderInfo();}
+ else{$('#clashSlot').append($('#clashBox'));attachGizmo();}
+ try{localStorage.setItem('bss-viewer',on?'1':'0');}catch(e){}
+ if((location.hash==='#viewer')!==on){try{location.hash=on?'viewer':'';}catch(e){}}
+ hint();setTimeout(()=>{resize();fit();},30);log(on?'viewer on (read-only). Type viewer off or press the back arrow to edit.':'viewer off','c');}
+$('#bViewer').onclick=()=>setViewer(true);$('#vExit').onclick=()=>setViewer(false);$('#vFit').onclick=()=>fit();
+$('#vLvl').addEventListener('change',ev=>setLevel(+ev.target.value));
+$('#vView').addEventListener('click',ev=>{const b=ev.target.closest('button[data-v]');if(b)setView(b.dataset.v);});
+addEventListener('hashchange',()=>setViewer(location.hash==='#viewer'));
+
+/* ---------------- Start ---------------- */
+renderLib();buildRForm();applySnap();
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+log('Services Studio. Type help for commands, or use the panels.','mu');
+if(saved?.M?.els?.length){P={...DEF_P,...saved.P};G={...DEF_P,...saved.G};R={...DEF_R,...saved.R};M=saved.M;derive();buildForm();buildRForm();rebuildAll();fillLevels();
+ log(`Restored your last model: ${M.els.length.toLocaleString()} elements. Reset in the Building tab starts over.`,'ok');}
+else{buildForm();gen('all',true);}
+renderScope();
+resize();applyTheme();setLevel(S.lvl,true);updClip();fit();renderSched();hint();
+{let pref=null;try{pref=localStorage.getItem('bss-viewer');}catch(e){}if(location.hash==='#viewer'||(pref!=='0'&&innerWidth<=600))setViewer(true);}
+window.__studio={S,get M(){return M},get G(){return G},T,run,review,clashRun};
+}
+</script>
+</body>
+</html>
